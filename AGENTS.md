@@ -90,7 +90,7 @@ Eyes 是 Agent harness 的桌面存在层。Agent 工作时，它会在壁纸上
 - `tests/qml/tst_eyes.qml`：Qt 6 GPU 实际像素、表情、透明边界和眨眼测试。
 - `bin/eyes`：本地控制客户端；连接 `$XDG_RUNTIME_DIR/eyes.sock` 并按需启动宿主。够不到 user manager 时的游离宿主最多一个：pid 记在 `$XDG_CACHE_HOME/eyes/host.pid`，宿主仍存活就不再拉起，否则每次调用都会留下一个没人能连上的宿主。
 - `packaging/migrate-legacy-install.sh`：停止并移除旧版本的命令、插件与自启动项，不删除壁纸图片或用户数据。
-- `packaging/install-user.sh`：用户级安装、应用菜单注册、Codex hooks 与 KWin 脚本注册。默认关闭登录自启动，也不自动启动宿主；`packaging/install-codex-hooks.py` 合并用户 hooks，不得覆盖其他工具条目。
+- `packaging/install-user.sh`：用户级安装、应用菜单注册、Codex hooks 与 KWin 脚本注册。默认关闭登录自启动，也不自动启动宿主；`packaging/install-codex-hooks.py` 合并用户 hooks，不得覆盖其他工具条目。替换 `libEyesRive.so` 前必须先把旧文件改名移走再安装（失败时还原），不能在 plasmashell 仍映射它时就地截断覆盖，否则 SIGBUS 会带走整个桌面。
 - `packaging/kwin-eyes-cursor/`：将 KWin 全局光标发送到 `org.eyes.Desktop /Cursor`。
 - `docs/MOTION.md`：眼神表演、高光和注意力动作台本。
 - `docs/CODEX.md`：Codex Desktop hooks 映射、信任步骤和限制。
@@ -135,7 +135,7 @@ eyes quit
 - 挂载和恢复必须同时更新配置文件与运行中的 containment。`kwriteconfig6 --notify` 只保存键值，不能可靠切换已运行的插件，因此成功后还要通过 PlasmaShell `evaluateScript` 按运行中的 `desktop.id` 应用；状态只能在文件和运行时都成功后清除。状态桥客户端须在 URL 就绪后激活，并在 `Open` 后主动请求快照。
 - plasmashell 持有自己的配置副本，`kwriteconfig6` 写入的 Eyes `Image/Color/FillMode` 不会被它新建的壁纸读到（会只剩浅色兜底底色）。挂载脚本必须在同一段 `evaluateScript` 里先切换到 Eyes，再用 `writeConfig` 写入这些值；`writeConfig` 会把值推给当时正在显示的壁纸、不看所选配置组，所以绝不能在切换前或切换未生效时写。mock 测试复现不了这一点，修改挂载流程后须在隔离的嵌套 Plasma 会话中验证，用 `npm run desktop:wallpaper:rig`（见 `tools/wallpaper-rig.sh`）。
 - 可临时设置壁纸配置 `DebugPerformance=true`，日志每 5 秒报告 `EYES_PERF GPU`。不要只凭独立测试窗口的帧率宣布桌面已修复。完成测量后关闭日志。
-- 常驻默认 `AnimationFps=60`（20–60）。`AnimationClock.qml` 仍用 FrameAnimation 累计真实帧间隔，隐藏后停钟且不追补隐藏时间。`cmake/RiveScheduling.cmake` 让 Rive 仅随模型更新，在当前帧 prepare 阶段绘制并缓存向量和 SMAA；不要恢复原生自刷新或每帧反向输入轮询。淡出后 Loader 卸载眼睛场景以释放渲染目标；宿主继续待命。见 ADR-008。
+- 常驻默认 `AnimationFps=60`（20–60）。`AnimationClock.qml` 仍用 FrameAnimation 累计真实帧间隔，隐藏后停钟且不追补隐藏时间。`cmake/RiveScheduling.cmake` 让 Rive 仅随模型更新，在当前帧 prepare 阶段绘制并缓存向量和 SMAA；不要恢复原生自刷新或每帧反向输入轮询。淡出后 Loader 卸载眼睛场景以释放渲染目标；宿主继续待命。见 ADR-008。Rive 离屏纹理只在 `eyesRedraw` 的那一趟按实际 `projectionMatrix()` 的 Y 方向确定翻转（`riveProjectionFlipsY`），并把结果缓存给同帧其他目标复用；`texturetargetnode` 的混合通道使用自己的投影。不能改回 `rhi->isYUpInFramebuffer()`，也不能在每个目标上重算最终合成翻转：Qt Quick 会对同一节点用不同投影多次 prepare/render，曾导致 Plasma 桌面倒置。见 ADR-021。
 - WebSocket 桥仅监听 `127.0.0.1:38271`。断开后必须隐藏画面，避免后台停止后仍残留最后一帧眼睛。
 - KWin 脚本通过 `workspace.cursorPosChanged` 推送全局指针位置。静止时不再发事件，最后一个有效坐标必须持续保留；禁止按事件超时回退到 Wayland 的 `QCursor::pos()`（无焦点时可能返回原点）。仅 X11/xcb 在未取得 KWin 坐标前可用全局 QCursor 回退，未知坐标时 attention.active=false。
 - 桌面壁纸只做纯模糊（blur=1、blurMax=64、blurMultiplier=1），不叠加白色蒙版、渐变、边框，不调整饱和度、亮度或对比度。

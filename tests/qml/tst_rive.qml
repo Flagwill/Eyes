@@ -11,12 +11,24 @@ Item {
     // window bounds equal so grabImage coordinates also work at high DPI.
     width: Math.min(1000, Math.max(560, Screen.width - 64))
     height: Math.min(700, Math.max(360, Screen.height - 96))
-    Eyes.RiveEyeScene {
-        id: eyes
+    Item {
+        id: eyeHost
         anchors.fill: parent
-        simulation: Core.EyesCore.createSimulation({reducedMotion: true})
-        renderer.x: -renderer.width / 2 + testScene.edgeOffset / renderPixelRatio
-        renderer.y: -renderer.height / 2 + testScene.edgeOffset * .43 / renderPixelRatio
+        Eyes.RiveEyeScene {
+            id: eyes
+            anchors.fill: parent
+            simulation: Core.EyesCore.createSimulation({reducedMotion: true})
+            renderer.x: -renderer.width / 2 + testScene.edgeOffset / renderPixelRatio
+            renderer.y: -renderer.height / 2 + testScene.edgeOffset * .43 / renderPixelRatio
+        }
+    }
+    ShaderEffectSource {
+        id: redirectedEyes
+        anchors.fill: parent
+        sourceItem: eyeHost
+        live: true
+        hideSource: false
+        visible: false
     }
     Component {
         id: freshScene
@@ -44,6 +56,7 @@ Item {
             }
         }
         function init() {
+            eyeHost.layer.enabled = false;
             testScene.edgeOffset = 0;
             eyes.opacity = 1;
             eyes.simulation = Core.EyesCore.createSimulation({reducedMotion: true});
@@ -52,6 +65,13 @@ Item {
             eyes.simulation.accents = false;
             eyes.advance(0);
             tryCompare(eyes, "loaded", true, 10000);
+        }
+        function cleanup() {
+            redirectedEyes.visible = false;
+            if (eyeHost.layer.enabled) {
+                eyeHost.layer.enabled = false;
+                wait(80);
+            }
         }
         function settle(emotion) {
             eyes.simulation.setEmotion(emotion);
@@ -251,8 +271,36 @@ Item {
                 }
                 heights.push(count);
             }
-            verify(Math.max(...heights)-Math.min(...heights)<=2,
+            const tolerance = 2 * image.height / eyes.height;
+            verify(Math.max(...heights)-Math.min(...heights)<=tolerance,
                 "Rive must preserve the smile's parallel cubic lids");
+        }
+        function test_layered_scene_renders_upright() {
+            eyeHost.layer.enabled = true;
+            settle("happy");
+            const image = grabImage(eyes);
+            for (const side of ["l", "r"]) {
+                const center = sample(image, point(side, 0, 0));
+                verify(center.b > center.r + 20 && center.g < 150,
+                    "Layer and redirected targets must sample Rive upright, not flipped");
+            }
+        }
+        function test_shader_effect_source_scene_renders_upright() {
+            // Qt renders the same item into the ShaderEffectSource texture and
+            // the window with different projections. The Rive buffer is only
+            // redrawn in the first pass, so the final composition must reuse
+            // that pass's orientation instead of the current target's.
+            redirectedEyes.visible = true;
+            wait(100);
+            settle("happy");
+            wait(120);
+            const image = grabImage(eyes);
+            for (const side of ["l", "r"]) {
+                const center = sample(image, point(side, 0, 0));
+                verify(center.b > center.r + 20 && center.g < 150,
+                    "Redirected targets must sample the Rive buffer with its redraw-pass orientation");
+            }
+            redirectedEyes.visible = false;
         }
         function test_fade_composites_premultiplied_coverage_once() {
             settle("happy");

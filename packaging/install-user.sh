@@ -53,7 +53,20 @@ if pgrep -u "$UID" -x eyes-desktop >/dev/null 2>&1; then
     pkill -TERM -u "$UID" -x eyes-desktop 2>/dev/null || true
 fi
 
+# plasmashell maps libEyesRive.so in its render thread. Writing the install
+# over that inode truncates pages it may still fault in, which raises SIGBUS
+# and takes the whole desktop down. Retire the old file first so the install
+# creates a new inode; restore it if the install aborts.
+plugin_path="$wallpaper_ui/EyesRive/libEyesRive.so"
+plugin_retired="$plugin_path.retired"
+rm -f "$plugin_retired"
+if [[ -f "$plugin_path" ]]; then
+    mv -f "$plugin_path" "$plugin_retired"
+fi
+trap 'if [[ ! -f "$plugin_path" && -f "$plugin_retired" ]]; then mv -f "$plugin_retired" "$plugin_path"; fi' EXIT
 cmake --install "$build_dir" --prefix "$install_prefix"
+rm -f "$plugin_retired"
+trap - EXIT
 
 # Register Eyes as a normal application. The absolute executable path keeps
 # the app menu entry working even when the graphical session omits

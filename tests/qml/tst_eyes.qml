@@ -282,7 +282,10 @@ Item {
                         normalY = -normalY;
                     }
                     var outputPixels = pixels.width / eyes.width;
-                    var offset = (inside ? -2 : 2) / outputPixels;
+                    // fwidth-based AA at the steep corner arcs spans about
+                    // two pixels, so sample outside four pixels away to stay
+                    // beyond the edge footprint on every driver.
+                    var offset = (inside ? -2 : 4) / outputPixels;
                     var sampleX = point.x + normalX * offset;
                     var sampleY = point.y + normalY * offset;
                     var green = pixels.green(Math.round(sampleX * pixels.width / eyes.width),

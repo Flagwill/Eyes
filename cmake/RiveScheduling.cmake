@@ -81,9 +81,19 @@ file(CONFIGURE OUTPUT ${rive_qt_src}/rivestatemachineinput.h
 
 file(READ ${rive_qt_upstream}/riveqsgrhirendernode.h rive_rhi_header)
 string(REPLACE "\r\n" "\n" rive_rhi_header "${rive_rhi_header}")
+# Qt Quick can hand a render node a Y-flipped projection for a window target
+# and an unflipped one for the same item inside a layer or redirected target,
+# even on the same RHI backend. Rive's textures therefore have to follow the
+# actual projection instead of the backend's framebuffer convention.
+eyes_replace_scheduling(rive_rhi_header
+    "#include <QQuickItem>"
+    "#include <QMatrix4x4>\n#include <QQuickItem>\n#include <QVector4D>")
+eyes_replace_scheduling(rive_rhi_header
+    "#include <rive/artboard.hpp>"
+    "#include <rive/artboard.hpp>\n\ninline int riveProjectionFlipsY(const QMatrix4x4 &projection)\n{\n    const QVector4D origin = projection * QVector4D(0, 0, 0, 1);\n    const QVector4D step = projection * QVector4D(0, 1, 0, 1);\n    const float originY = origin.w() != 0 ? origin.y() / origin.w() : 0;\n    const float stepY = step.w() != 0 ? step.y() / step.w() : 0;\n    return stepY < originY ? 1 : 0;\n}")
 eyes_replace_scheduling(rive_rhi_header
     "    bool m_verticesDirty = true;"
-    "    bool m_eyesDirty = true;\n    bool m_verticesDirty = true;")
+    "    bool m_eyesDirty = true;\n    bool m_verticesDirty = true;\n    int m_textureFlipped = 0;")
 eyes_replace_scheduling(rive_rhi_header
     "    void prepare() override;"
     "    void prepare() override;\n    void requestFrame() { m_eyesDirty = true; }")
@@ -113,6 +123,9 @@ string(REPLACE "#include \"texturetargetnode.h\"" "#include \"rhi/texturetargetn
 eyes_replace_scheduling(rive_target_source
     "    if (m_oldBufferSize > m_geometryData.size()) {\n        m_resourceUpdates->updateDynamicBuffer(m_vertexBuffer, 0,\n                                               qMin((unsigned long long)m_clearData.size(), m_maximumVerticies * sizeof(QVector2D)),\n                                               m_clearData.constData());\n        m_resourceUpdates->updateDynamicBuffer(m_clippingVertexBuffer, 0,\n                                               qMin((unsigned long long)m_clearData.size(), m_maximumClippingVerticies * sizeof(QVector2D)),\n                                               m_clearData.constData());\n    } else {\n        m_resourceUpdates->updateDynamicBuffer(m_vertexBuffer, 0,\n                                               qMin((unsigned long long)m_geometryData.size(), m_maximumVerticies * sizeof(QVector2D)),\n                                               m_geometryData.constData());\n        m_resourceUpdates->updateDynamicBuffer(\n            m_clippingVertexBuffer, 0, qMin((unsigned long long)m_clippingData.size(), m_maximumClippingVerticies * sizeof(QVector2D)),\n            m_clippingData.constData());\n    }"
     "    if (!m_geometryData.isEmpty()) {\n        m_resourceUpdates->updateDynamicBuffer(m_vertexBuffer, 0,\n                                               qMin((unsigned long long)m_geometryData.size(), m_maximumVerticies * sizeof(QVector2D)),\n                                               m_geometryData.constData());\n    }\n    if (!m_clippingData.isEmpty()) {\n        m_resourceUpdates->updateDynamicBuffer(\n            m_clippingVertexBuffer, 0, qMin((unsigned long long)m_clippingData.size(), m_maximumClippingVerticies * sizeof(QVector2D)),\n            m_clippingData.constData());\n    }")
+eyes_replace_scheduling(rive_target_source
+    "    int flipped = rhi->isYUpInFramebuffer() ? 1 : 0;"
+    "    int flipped = riveProjectionFlipsY(*m_projectionMatrix);")
 file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/texturetargetnode.cpp
     CONTENT "${rive_target_source}" @ONLY)
 list(REMOVE_ITEM rive_qt_sources ${rive_qt_src}/rhi/texturetargetnode.cpp)
@@ -132,6 +145,14 @@ eyes_replace_scheduling(rive_rhi_source
 eyes_replace_scheduling(rive_rhi_source
     "    QMatrix4x4 mvp = *projectionMatrix();"
     "    if (eyesRedraw) {\n        m_currentRenderSurface = &m_renderSurfaceA;\n        commandBuffer->beginPass(m_cleanUpTextureTarget, QColor(0, 0, 0, 0), { 1.0f, 0 });\n        commandBuffer->endPass();\n        m_renderer->render(commandBuffer);\n        m_eyesDirty = false;\n    }\n\n    QMatrix4x4 mvp = *projectionMatrix();")
+# The item can be rendered into several targets per frame (for example a
+# window and an intermediate texture), each with its own projection. The Rive
+# buffer is drawn only in the pass where eyesRedraw is true, so remember the
+# orientation that buffer actually has; every pass must sample that same
+# orientation instead of recomputing it from its own projection.
+eyes_replace_scheduling(rive_rhi_source
+    "    int flipped = rhi->isYUpInFramebuffer() ? 1 : 0;"
+    "    int flipped = riveProjectionFlipsY(*projectionMatrix());\n    if (eyesRedraw) m_textureFlipped = flipped;\n    flipped = m_textureFlipped;")
 eyes_replace_scheduling(rive_rhi_source
     "    if (m_postprocessing) {\n        m_postprocessing->postprocess(rhi, commandBuffer, isCurrentRenderBufferA());"
     "    if (eyesRedraw && m_postprocessing) {\n        m_postprocessing->postprocess(rhi, commandBuffer, isCurrentRenderBufferA());")

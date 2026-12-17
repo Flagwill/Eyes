@@ -33,6 +33,11 @@ test('user install is opt-in, exports a launchable app, and restarts only failur
   assert.doesNotMatch(installer, /cat >"\$config_home\/autostart/);
   assert.match(installer, /--restore --recover-legacy/);
   assert.doesNotMatch(installer, /--mount/);
+  assert.ok(
+    installer.indexOf('mv -f "$plugin_path" "$plugin_retired"') <
+      installer.indexOf('cmake --install "$build_dir"'),
+    'the running plugin must be retired before the install replaces it',
+  );
   assert.doesNotMatch(installer, /wallpaperPlugin = ['"]org\.eyes\.wallpaper/);
   assert.match(installer, /安装未更改原有壁纸/);
 
