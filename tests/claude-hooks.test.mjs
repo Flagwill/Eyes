@@ -10,7 +10,7 @@ import { join } from 'node:path';
 const ADAPTER = 'integrations/claude/eyes-claude-hook.py';
 
 // Drive the adapter with a recording dispatcher so no real Eyes host is touched.
-function replay(events, t, { suppressed = false } = {}) {
+function replay(events, t) {
   const root = mkdtempSync(join(tmpdir(), 'eyes-claude-hooks-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const script = `

@@ -71,35 +71,14 @@ trap - EXIT
 # Register Eyes as a normal application. The absolute executable path keeps
 # the app menu entry working even when the graphical session omits
 # ~/.local/bin from PATH.
-application_dir="$install_prefix/share/applications"
-application_entry="$application_dir/eyes-desktop.desktop"
-mkdir -p "$application_dir"
-cat >"$application_entry" <<EOF
-[Desktop Entry]
-Type=Application
-Version=1.0
-Name=Eyes
-GenericName=Agent Desktop Presence
-Comment=在桌面上显示 Agent 工作状态
-Comment[en]=Show agent activity through a pair of animated eyes
-Exec="$install_prefix/bin/eyes" show
-TryExec=$install_prefix/bin/eyes
-Icon=eyes-desktop
-Terminal=false
-Categories=Utility;
-Keywords=Eyes;Agent;AI;Codex;
-StartupNotify=false
-Actions=Hide;Quit;
-
-[Desktop Action Hide]
-Name=隐藏 Eyes
-Exec="$install_prefix/bin/eyes" hide
-
-[Desktop Action Quit]
-Name=退出 Eyes
-Exec="$install_prefix/bin/eyes" quit
-EOF
-chmod 0644 "$application_entry"
+application_entry="$install_prefix/share/applications/eyes-desktop.desktop"
+while IFS= read -r line; do
+    case "$line" in
+        "Exec=eyes "*) printf 'Exec="%s/bin/eyes" %s\n' "$install_prefix" "${line#Exec=eyes }" ;;
+        TryExec=eyes) printf 'TryExec=%s/bin/eyes\n' "$install_prefix" ;;
+        *) printf '%s\n' "$line" ;;
+    esac
+done < "$project_root/packaging/eyes-desktop.desktop" > "$application_entry"
 
 # User-level hooks stay available outside this checkout and apply to every
 # Codex project. The installer preserves unrelated hook definitions.

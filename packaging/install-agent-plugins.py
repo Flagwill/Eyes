@@ -10,8 +10,7 @@ Each directory also receives the shared bridge and a copy of
 ``integrations/codex/eyes-codex-hook.py`` as ``eyes_hook_engine.py``, so the
 state machine exists once in the source tree and is reused by every host.
 
-A host whose configuration directory does not exist is skipped: the installer
-never creates a home for a tool the person does not use.
+Skip missing default directories unless the caller chose a target explicitly.
 """
 
 from __future__ import annotations
@@ -22,9 +21,6 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
-
-ENGINE_SOURCE = Path("integrations") / "codex" / "eyes-codex-hook.py"
-BRIDGE_SOURCE = Path("integrations") / "plugins" / "eyes-bridge.mjs"
 
 TARGETS = {
     "opencode": {
@@ -40,10 +36,6 @@ TARGETS = {
         "adapter": "eyes-pi.ts",
     },
 }
-
-
-def source_directory() -> Path:
-    return Path(__file__).resolve().parents[1] / "integrations"
 
 
 def atomic_write(destination: Path, writer, mode: int) -> None:
@@ -90,10 +82,10 @@ def install(host: str, argument: str | None, dry_run: bool) -> int:
         print(f"Eyes: {target['label']} not found at {root}; skipped.")
         return 0
 
-    source = source_directory()
+    source = Path(__file__).resolve().parents[1] / "integrations"
     adapter_source = source / "plugins" / target["adapter"]
-    bridge_source = source / "plugins" / BRIDGE_SOURCE.name
-    engine_source = source / "codex" / ENGINE_SOURCE.name
+    bridge_source = source / "plugins" / "eyes-bridge.mjs"
+    engine_source = source / "codex" / "eyes-codex-hook.py"
     for required in (adapter_source, bridge_source, engine_source):
         if not required.is_file():
             print(f"Eyes: cannot install {target['label']}: {required} is missing.", file=sys.stderr)
@@ -107,7 +99,7 @@ def install(host: str, argument: str | None, dry_run: bool) -> int:
 
     try:
         atomic_copy(adapter_source, destination, 0o644)
-        atomic_copy(bridge_source, directory / BRIDGE_SOURCE.name, 0o644)
+        atomic_copy(bridge_source, directory / bridge_source.name, 0o644)
         atomic_copy(engine_source, directory / "eyes_hook_engine.py", 0o644)
     except OSError as error:
         print(f"Eyes: cannot install {target['label']}: {error}", file=sys.stderr)
@@ -115,9 +107,6 @@ def install(host: str, argument: str | None, dry_run: bool) -> int:
 
     print(f"Eyes {target['label']} installed in {directory}")
     if host == "pi":
-        # Pi reads its extensions when a session starts. A session that is
-        # already running keeps the extensions it started with, so the user
-        # has to reload them before Eyes reacts to that session.
         print(
             "Eyes: open Pi sessions keep their old extensions. "
             "Run /reload in them (or restart Pi) to pick up the Eyes extension."

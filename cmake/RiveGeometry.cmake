@@ -36,19 +36,15 @@ set(rive_renderer_source "${eyes_clip_head}    if (!m_rhiRenderStack.back().m_al
 file(READ ${CMAKE_CURRENT_SOURCE_DIR}/cmake/rive-clip-cache.cpp rive_clip_cache)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS cmake/rive-clip-cache.cpp)
 string(APPEND rive_renderer_source "\n${rive_clip_cache}")
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/riveqtrhirenderer.cpp
-    CONTENT "${rive_renderer_source}" @ONLY)
-file(READ ${rive_qt_src}/renderer/riveqtrhirenderer.h rive_clip_header)
-string(REPLACE "\r\n" "\n" rive_clip_header "${rive_clip_header}")
-set(rive_renderer_header "${rive_clip_header}")
+
+file(READ ${rive_qt_upstream}/renderer/riveqtrhirenderer.h rive_renderer_header)
+string(REPLACE "\r\n" "\n" rive_renderer_header "${rive_renderer_header}")
 eyes_replace_scheduling(rive_renderer_header
     "    QVector<TextureTargetNode *> m_renderNodes;"
     "    QVector<TextureTargetNode *> m_renderNodes;\n\n    struct EyesClipCacheEntry\n    {\n        QVector<QPair<QPainterPath, QMatrix4x4>> stack;\n        QVector<QVector<QVector2D>> vertices;\n    };\n    const QVector<QVector<QVector2D>> &eyesClipVertices();\n    QVector<EyesClipCacheEntry> m_eyesClipCache;")
 eyes_replace_scheduling(rive_renderer_header
     "#include <QMatrix4x4>"
     "#include <QMatrix4x4>\n#include <QVector2D>")
-file(CONFIGURE OUTPUT ${rive_qt_src}/renderer/riveqtrhirenderer.h
-    CONTENT "${rive_renderer_header}" @ONLY)
 
 # Fold the colour clear into the first vector pass instead of resolving an
 # empty full-sized multisample attachment before drawing anything.
@@ -58,7 +54,3 @@ eyes_replace_scheduling(rive_rhi_source
 eyes_replace_scheduling(rive_rhi_header
     "    QRhiTextureRenderTarget *currentRenderTarget(bool shaderBlending);"
     "    QRhiTextureRenderTarget *currentRenderTarget(bool shaderBlending);\n    QRhiTextureRenderTarget *clearRenderTarget() const { return m_cleanUpTextureTarget; }")
-file(CONFIGURE OUTPUT ${rive_qt_src}/riveqsgrhirendernode.h
-    CONTENT "${rive_rhi_header}" @ONLY)
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/riveqsgrhirendernode.cpp
-    CONTENT "${rive_rhi_source}" @ONLY)

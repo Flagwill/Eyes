@@ -54,12 +54,9 @@ test('the command client starts at most one detached host', async (t) => {
   writeFileSync(systemctl, '#!/bin/sh\nexit 1\n');
   chmodSync(systemctl, 0o755);
 
-  // The fallback needs a host binary. This one stays alive like a real
-  // host would, so the guard can find it.
+  // Keep the host path in /proc/<pid>/cmdline and bound its lifetime on failure.
   const host = join(root, 'eyes-desktop');
-  // The loop keeps the shell itself alive, so the command line still names
-  // the host the way a real one does.
-  writeFileSync(host, '#!/bin/sh\nwhile :; do sleep 5; done\n');
+  writeFileSync(host, '#!/usr/bin/env python3\nimport time\ntime.sleep(30)\n');
   chmodSync(host, 0o755);
 
   const env = {
@@ -72,7 +69,7 @@ test('the command client starts at most one detached host', async (t) => {
   // A detached host from an earlier call is still alive.
   const alive = spawn(host, [], { stdio: 'ignore' });
   t.after(() => alive.kill());
-  await new Promise((r) => setTimeout(r, 100));
+  await new Promise((resolve) => alive.once('spawn', resolve));
   writeFileSync(join(cache, 'eyes', 'host.pid'), `${alive.pid}\n`);
 
   const guarded = await run('python3', ['-c', LAUNCH, CLIENT], { env });
@@ -84,18 +81,16 @@ test('the command client starts at most one detached host', async (t) => {
 
   // Once that host is gone the client starts one again.
   alive.kill();
-  await new Promise((r) => setTimeout(r, 200));
+  await new Promise((resolve) => alive.once('exit', resolve));
   rmSync(join(cache, 'eyes', 'host.pid'));
 
   const fresh = await run('python3', ['-c', LAUNCH, CLIENT], { env });
   assert.equal(fresh.code, 0, fresh.stderr);
   const started = JSON.parse(fresh.stdout).started;
+  t.after(() => {
+    for (const pid of started) process.kill(pid);
+  });
   assert.equal(started.length, 1);
   const recorded = readFileSync(join(cache, 'eyes', 'host.pid'), 'utf8').trim();
   assert.equal(recorded, String(started[0]));
-  try {
-    process.kill(Number(recorded));
-  } catch {
-    // The host already exited on its own.
-  }
 });

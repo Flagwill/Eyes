@@ -71,7 +71,7 @@
 
 ```bash
 S=$(mktemp -d)            # 独立的 XDG_CONFIG_HOME，避免 KWin 把虚拟输出写进 ~/.config
-XDG_CONFIG_HOME=$S dbus-run-session -- kwin_wayland --virtual --socket eyes-bench \
+XDG_CONFIG_HOME=$S dbus-run-session -- kwin_wayland --virtual --no-lockscreen --socket eyes-bench \
   --width 2240 --height 1400 --exit-with-session ./bench-wrapper.sh
 # wrapper：WAYLAND_DISPLAY=eyes-bench；先 kscreen-doctor output.Virtual-0.scale.1.4，
 # 再运行 build/eyes-render-benchmark，并从 /proc/<pid>/task/*/stat 与 fdinfo 取样。

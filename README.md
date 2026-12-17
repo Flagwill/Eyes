@@ -58,9 +58,9 @@ eyes quit
 
 `start`、`thinking`、`working`、`waiting` 会显示对应神态，`complete` 显示开心表情并在 4.5 秒后淡出。`blink`、`look X Y` 和 `emotion ID` 可用于调试。首次执行显示命令时，客户端会自动启动后台宿主。
 
-右击面板上的 Eyes 图标，菜单里的“跟随 Agent”可以指定哪一路智能体驱动眼睛：全部 Agent（默认）、Codex、Claude Code、Pi、opencode。选中的那一路之外的事件仍会到达后台，但不会再改变画面；切换时当前画面会退回待命，避免留下上一个 Agent 的状态。`eyes agent` 等价于同一份选择，适合脚本化设置。
+右击面板上的 Eyes 图标，菜单里的“跟随 Agent”可以指定哪一路智能体驱动眼睛：全部 Agent（默认）、Codex、Claude Code、Pi、opencode。共享引擎在投递给桌面宿主前过滤掉其他 Agent 的事件；切换时当前画面会退回待命，避免留下上一个 Agent 的状态。`eyes agent` 等价于同一份选择，适合脚本化设置。
 
-安装后默认不开机自启，也不会预先运行后台。首次从应用菜单启动，或执行 `eyes show` 时，服务才按需启动。用户执行 `eyes hide` 或选择托盘“隐藏 Eyes”后，隐藏意图会持久保存：后台、Codex hook 和工作状态仍可更新，但不会重新绘出眼睛或发布光标注意力；只有 `eyes show` 或托盘“显示双眼”能恢复。隐藏时停止动画和光标轮询，淡出结束后卸载眼睛的原生渲染实例并释放对应 GPU 目标。`eyes quit` 与托盘“退出”会结束宿主并保持退出状态，智能体活动不会自动拉起；用户服务只在异常退出时重启。最后的全局光标位置仍会保留，明确显示后继续跟随。显示时默认每秒更新 60 次，共享弹簧按真实经过的时间推进；原生向量绘制只在模型更新时执行，Plasma 的其他动画复用已绘制的眼睛纹理。屏幕输出尺寸、8×/4×/2× 多重采样和 SMAA 保持原有质量。
+安装后默认不开机自启，也不会预先运行后台。首次从应用菜单启动，或执行 `eyes show` 时，服务才按需启动。用户执行 `eyes hide` 或选择托盘“隐藏 Eyes”后，隐藏意图会持久保存：各 Agent 适配器会跳过投递。已运行的宿主仍可接收状态命令，隐藏期间不会绘出眼睛或发布光标注意力；只有 `eyes show` 或托盘“显示双眼”能恢复。隐藏时停止动画和光标轮询，淡出结束后卸载眼睛的原生渲染实例并释放对应 GPU 目标。`eyes quit` 与托盘“退出”会结束宿主并保持退出状态，智能体活动不会自动拉起；用户服务只在异常退出时重启。最后的全局光标位置仍会保留，明确显示后继续跟随。显示时默认每秒更新 60 次，共享弹簧按真实经过的时间推进；原生向量绘制只在模型更新时执行，Plasma 的其他动画复用已绘制的眼睛纹理。
 
 原生渲染器在已有三角网格上完成向量裁切，把当前素材的清屏与绘制合并为一个颜色通道；仅在实际需要时分配额外混合缓冲。保持 60 FPS 与原生分辨率，默认使用最高 4× 的 MSAA（`EYES_RIVE_MAX_MSAA`，可设为 8 作画质对照）；至少 4× 时省去额外 SMAA 后处理，低采样显卡自动补 SMAA。最新一轮（目标尺寸改用窗口实际 DPR、跳过混合动画的回调扫描、裁切三角网格缓存、仿真去分配）见[渲染开销对比](docs/performance/2026-11-02-render-cost.md)，设计见 [ADR-016](docs/decisions/016-window-ratio-target-and-frame-cpu.md)；MSAA 上限降到 4× 见 [ADR-017](docs/decisions/017-msaa-cap.md)；此前的网格裁切见[网格裁切性能对比](docs/performance/2026-10-30-mesh-clipping.md)与 [ADR-015](docs/decisions/015-preclip-vector-meshes.md)，更早的改进见[通道合并对比](docs/performance/2026-10-30-render-batching.md)。需要进一步降低负载时，可将 Eyes 壁纸的 `AnimationFps` 配置改为 `30` 或更低，支持范围为 20–60。常驻策略见 [ADR-008](docs/decisions/008-demand-driven-resident-rendering.md)。
 
@@ -133,7 +133,7 @@ eyes complete
 
 `eyes activity complete` 与 `eyes complete` 一致，开心 4.5 秒后淡出；`waiting` 使用柔和的倾听眼形与暂停符号。未知工作状态会报错并保留当前画面与完成计时。重复状态不会重播起势，移动中的光标优先于工作中的自然扫视，静止约 4 秒后交还。
 
-`start` 自动启动后台宿主并显示好奇；`thinking`、`working`、`waiting` 分别表达规划、工具执行和等待输入；`complete` 开心约 4.5 秒后淡出；`idle` 只是会话结束的临时隐藏，下一项活动仍可显示。`hide` 则是持久用户隐藏，后续 Codex 活动只更新后台状态而不会显现，直到 `eyes show`。`quit` 结束宿主并保持退出，后续活动不会自动启动。桌面宿主通过 `$XDG_RUNTIME_DIR/eyes.sock` 接收命令。`eyes agent` 报告或设置跟随的 Agent（`all`、`codex`、`claude`、`pi`、`opencode`），选择保存在 `$XDG_STATE_HOME/eyes/agent-source`，共享引擎按它过滤事件。Eyes 只在主屏显示，其他显示器保留原壁纸；光标位置由轻量 KWin 脚本经 `org.eyes.Desktop` D-Bus 服务送入动画，驱动双眼眼形、眼距、高光的位置和注意力节奏。
+`start` 自动启动后台宿主并显示好奇；`thinking`、`working`、`waiting` 分别表达规划、工具执行和等待输入；`complete` 开心约 4.5 秒后淡出；`idle` 只是会话结束的临时隐藏，下一项活动仍可显示。`hide` 则是持久用户隐藏，后续智能体活动会被适配器跳过，直到 `eyes show`。`quit` 结束宿主并保持退出，后续活动不会自动启动。桌面宿主通过 `$XDG_RUNTIME_DIR/eyes.sock` 接收命令。`eyes agent` 报告或设置跟随的 Agent（`all`、`codex`、`claude`、`pi`、`opencode`），选择保存在 `$XDG_STATE_HOME/eyes/agent-source`，共享引擎按它过滤事件。Eyes 只在主屏显示，其他显示器保留原壁纸；光标位置由轻量 KWin 脚本经 `org.eyes.Desktop` D-Bus 服务送入动画，驱动双眼眼形、眼距、高光的位置和注意力节奏。
 
 ### Codex Desktop
 
@@ -147,15 +147,15 @@ eyes complete
 
 ### opencode
 
-`npm run opencode:plugin:install`（安装脚本也会调用）把插件装进 `~/.config/opencode/plugins/eyes/`，与共享引擎副本一起放置。opencode 没有 hook 载荷，适配器把插件事件与工具钩子翻译成同一套状态机词汇；不输出任何内容，错误静默，尊重用户隐藏状态。源在 `integrations/plugins/`，事件映射与限制见 [docs/OPENCODE.md](docs/OPENCODE.md)。重新启动 opencode 后生效。
+`npm run opencode:plugin:install`（安装脚本也会调用）默认把插件装进 `~/.config/opencode/plugins/eyes/`，与共享引擎副本一起放置。opencode 没有 hook 载荷，适配器把插件事件与工具钩子翻译成同一套状态机词汇；不输出任何内容，错误静默，尊重用户隐藏状态。源在 `integrations/plugins/`，事件映射与限制见 [docs/OPENCODE.md](docs/OPENCODE.md)。重新启动 opencode 后生效。
 
 ### Pi
 
 `npm run pi:extension:install`（安装脚本也会调用）把扩展装进 `~/.pi/agent/extensions/eyes/`，与共享引擎副本一起放置。适配器把 Pi 的生命周期事件翻译成同一套状态机词汇；不输出任何内容，错误静默，尊重用户隐藏状态。源在 `integrations/plugins/`，事件映射与限制见 [docs/PI.md](docs/PI.md)。运行中的 Pi 会话可用 `/reload` 重新加载扩展。
 
-用户隐藏状态保存在 `$XDG_STATE_HOME/eyes/user-visibility`（默认 `~/.local/state/eyes/user-visibility`，权限 `0600`）。它只记录 `hidden` 或 `quit`，不包含会话、提示词或工具内容。Codex / Claude Code hook、命令客户端和 systemd 用户服务都尊重它；设计与恢复规则见 [ADR-011](docs/decisions/011-user-visibility-intent.md)。
+用户隐藏状态保存在 `$XDG_STATE_HOME/eyes/user-visibility`（默认 `~/.local/state/eyes/user-visibility`，权限 `0600`）。它只记录 `hidden` 或 `quit`，不包含会话、提示词或工具内容。各 Agent 适配器、命令客户端和 systemd 用户服务都尊重它；设计与恢复规则见 [ADR-011](docs/decisions/011-user-visibility-intent.md)。
 
-Eyes 只在显示周期临时替换壁纸插件，不永久接管桌面。首次显示前，后台把每块桌面的原插件和完整壁纸配置写入 `$XDG_STATE_HOME/eyes/wallpaper-origin.json`（默认 `~/.local/state/eyes/wallpaper-origin.json`，权限 `0600`），再挂载 Eyes；隐藏、`complete` 淡出结束和退出时恢复原插件、图片、纯色与填充方式，异常中断则由下一次启动或安装修复。面板永远不写入该状态，也不会被修改。用户在 Eyes 显示期间主动换壁纸时，新选择优先，旧快照不会被写回。安装和普通启动只执行恢复，不会把 Eyes 设为壁纸。壁纸包名称不会被提前解析成单张亮色图片：Eyes 场景交给 Plasma 的 `DayNightWallpaper` 按当前颜色方案选择 `images` 或 `images_dark`，因此暗色壁纸在显示期间仍保持暗色。状态只包含桌面插件名和壁纸配置，不包含文件内容或会话数据，设计与迁移规则见 [ADR-013](docs/decisions/013-reversible-wallpaper-mount.md)。
+Eyes 只在显示周期临时替换壁纸插件，不永久接管桌面。挂载只针对 Plasma 屏幕 0（主屏）上各活动的桌面，其他显示器保留原壁纸。首次显示前，后台把目标桌面的原插件和完整壁纸配置写入 `$XDG_STATE_HOME/eyes/wallpaper-origin.json`（默认 `~/.local/state/eyes/wallpaper-origin.json`，权限 `0600`），再挂载 Eyes。隐藏、`complete` 淡出结束和退出时，宿主会恢复所有有记录的桌面，包括曾经挂载过的其他屏幕。异常中断后由下一次启动或安装修复。面板永远不写入该状态，也不会被修改。用户在 Eyes 显示期间主动换壁纸时，新选择优先，旧快照不会被写回。安装和普通启动只执行恢复，不会把 Eyes 设为壁纸。Eyes 保留壁纸包 URL。普通壁纸由 Plasma 的 `MediaProxy` 按配色和分辨率选择图片并同步加载，只有昼夜动态壁纸使用 `DayNightWallpaper`。状态只包含桌面插件名和壁纸配置，不包含文件内容或会话数据，设计与迁移规则见 [ADR-013](docs/decisions/013-reversible-wallpaper-mount.md)。
 
 壁纸插件使用更强的纯模糊并缓存结果，不依赖 KWin blur；不叠加白色或染色蒙版，也不调整壁纸的饱和度、亮度或对比度。Rive 通过 Qt Quick RHI 在 GPU 绘制向量，输出纹理尺寸随屏幕构图放大，不把固定低分辨率画面拉伸到桌面。`FrameAnimation` 驱动共享弹簧输入。状态桥只监听 `127.0.0.1:38271`；客户端等 URL 设置完成后再启动，并在连接后主动请求一次快照。托盘菜单可明确显示、持久隐藏、选择跟随的 Agent、演示或完全退出。
 
@@ -223,9 +223,11 @@ npm run check
 npm run desktop:build
 ```
 
-`npm run desktop:test` 使用 Qt 6 检查 GPU 实际像素输出、全部姿态、透明边界、注意力与眨眼，需要真正曝光并支持 ShaderEffect 的 RHI 后端。当前主桌面无法暴露测试窗口时，应使用隔离的虚拟 KWin 会话，例如以 `dbus-run-session -- kwin_wayland --virtual --xwayland --socket eyes-gpu-test --width 2240 --height 1400 --exit-with-session <wrapper>` 启动 `qmltestrunner -input tests/qml`；不要把 `QT_QPA_PLATFORM=offscreen` 当作 GPU 回归，离屏后端会让 ShaderEffect 像素测试失败或挂起。Qt 6 工具目录可通过 `QT6_BIN_DIR` 指定。`npm test` 检查表情间的物理收敛、帧率稳定性、单 / 双眨眼时序、开心弯带几何、全屏构图、高光继承和注意力行为。`npm run check` 检查脚本语法，`npm run desktop:build` 编译 Qt 宿主。涉及安装或桌面层时应重新运行 `npm run desktop:install`、`eyes status`，确认应用菜单入口有效、没有 XDG autostart 项且 systemd 用户服务未启用，并检查壁纸层位于普通窗口下方、输入完全穿透、全局光标能驱动视线和高光。
+`npm run desktop:test` 使用 Qt 6 检查 GPU 实际像素输出、全部姿态、透明边界、注意力与眨眼，需要真正曝光并支持 ShaderEffect 的 RHI 后端。当前主桌面无法暴露测试窗口时，应使用隔离的虚拟 KWin 会话，使用独立的 `XDG_CONFIG_HOME`，例如以 `dbus-run-session -- kwin_wayland --virtual --no-lockscreen --xwayland --socket eyes-gpu-test --width 2240 --height 1400 --exit-with-session <wrapper>` 启动 `qmltestrunner -input tests/qml`；不要把 `QT_QPA_PLATFORM=offscreen` 当作 GPU 回归，离屏后端会让 ShaderEffect 像素测试失败或挂起。Qt 6 工具目录可通过 `QT6_BIN_DIR` 指定。`npm test` 检查表情间的物理收敛、帧率稳定性、单 / 双眨眼时序、开心弯带几何、全屏构图、高光继承和注意力行为。`npm run check` 检查脚本语法，`npm run desktop:build` 编译 Qt 宿主。涉及安装或桌面层时应重新运行 `npm run desktop:install`、`eyes status`，确认应用菜单入口有效、没有 XDG autostart 项且 systemd 用户服务未启用，并检查壁纸层位于普通窗口下方、输入完全穿透、全局光标能驱动视线和高光。
 
 `npm run desktop:wallpaper:test` 使用临时配置、临时状态目录和独立 D-Bus 驱动真实桌面宿主，断言启动时先恢复旧挂载，并只在显示期间挂载、隐藏和退出时恢复。该测试与光标/活动测试一样要求先停止正在运行的 Eyes 宿主，以独占本地桥接端口；它不会修改真实 Plasma 配置。
+
+`npm run desktop:wallpaper:rig` 在嵌套 Plasma 会话中验证实际挂载与恢复。脚本需要 Spectacle 截图和 Python Pillow 比对图片，截图或比对失败时会报错退出。
 
 `npm run desktop:hidpi:test` 在 X11 / XWayland 实际窗口中验证双倍像素密度。Rive 目标尺寸包括屏幕像素密度，再映射回逻辑构图。测试窗口会适配屏幕，避免被窗口管理器裁切。Qt 6.12 离屏后端的高 DPI 截图连普通矩形也会截错，因此这项检查使用实际窗口后端。
 

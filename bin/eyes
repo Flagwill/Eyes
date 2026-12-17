@@ -16,8 +16,7 @@ from pathlib import Path
 def runtime_socket() -> Path:
     runtime = os.environ.get("XDG_RUNTIME_DIR")
     if runtime:
-        socket_path = Path(runtime) / "eyes.sock"
-        return socket_path
+        return Path(runtime) / "eyes.sock"
     return Path("/tmp") / f"eyes-{os.getuid()}.sock"
 
 
@@ -173,7 +172,7 @@ def launch_desktop() -> None:
             if durable.returncode == 0:
                 return
 
-    if systemd_run and systemctl and manager_ready:
+    if systemd_run and manager_ready:
         command = [
             systemd_run,
             "--user",
@@ -206,9 +205,7 @@ def launch_desktop() -> None:
         if launched.returncode == 0:
             return
 
-    cache = Path(
-        os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")
-    ) / "eyes"
+    cache = detached_host_pidfile().parent
     cache.mkdir(parents=True, exist_ok=True)
     if detached_host_running():
         return
@@ -364,13 +361,13 @@ def main() -> int:
             # followed, so the wallpaper does not keep showing it.
             try:
                 send("agent " + requested, autostart=False)
-            except (OSError, ValueError, json.JSONDecodeError):
+            except (OSError, ValueError):
                 pass
             print(requested)
             return 0
         try:
             response = send("agent", autostart=False)
-        except (OSError, ValueError, json.JSONDecodeError):
+        except (OSError, ValueError):
             response = {}
         print(response.get("agent") or read_agent_source())
         return 0
@@ -415,7 +412,7 @@ def main() -> int:
 
     try:
         response = send(command, autostart=autostart)
-    except (OSError, ValueError, json.JSONDecodeError) as error:
+    except (OSError, ValueError) as error:
         print(f"Eyes 桌面组件连接失败：{error}", file=sys.stderr)
         return 1
 

@@ -16,10 +16,6 @@ from typing import Any
 MARKER = "eyes-claude-hook.py"
 
 
-def source_directory() -> Path:
-    return Path(__file__).resolve().parents[1] / "integrations"
-
-
 def claude_home(argument: str | None) -> tuple[Path, bool]:
     """Return the config directory and whether the person chose it explicitly."""
     if argument:
@@ -122,8 +118,8 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    source = source_directory()
-    adapter_source = source / "claude" / "eyes-claude-hook.py"
+    source = Path(__file__).resolve().parents[1] / "integrations"
+    adapter_source = source / "claude" / MARKER
     engine_source = source / "codex" / "eyes-codex-hook.py"
     config_source = source / "claude" / "settings-hooks.json"
     root, explicit = claude_home(args.claude_home)
@@ -133,7 +129,7 @@ def main() -> int:
         print(f"Eyes: Claude Code not found at {root}; skipped hooks.")
         return 0
 
-    adapter_destination = root / "hooks" / "eyes-claude-hook.py"
+    adapter_destination = root / "hooks" / MARKER
     engine_destination = root / "hooks" / "eyes_hook_engine.py"
     config_destination = root / "settings.json"
 
@@ -147,7 +143,7 @@ def main() -> int:
             existing = json.loads(config_destination.read_text(encoding="utf-8"))
             mode = stat.S_IMODE(config_destination.stat().st_mode)
         merged = merge_hooks(existing, template)
-    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+    except (OSError, ValueError, TypeError) as error:
         print(f"Eyes: cannot install Claude Code hooks: {error}", file=sys.stderr)
         return 1
 

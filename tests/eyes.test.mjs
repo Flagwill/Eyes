@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Spring, EyeSimulation, drawLight, getPose, blinkAmount, getLayout, getPointerGaze, getAttentionPose, getEyeGeometry, getEyeEdges, getSurfacePoint, rig, getLight, getLightGeometry, getLightFragments, eyePath, EMOTIONS, attentionEnvelope, getAmbientGaze, getAmbientLean, getGazeCues, getBodyActing, getActingEvents, getFaceMatrix, getFixationMotion, getExpressionAccent, EXPRESSIONS } from '../eyes.js';
+import { Spring, EyeSimulation, drawLight, getPose, blinkAmount, getLayout, getPointerGaze, getAttentionPose, getEyeGeometry, getEyeEdges, getSurfacePoint, getLight, getLightGeometry, getLightFragments, eyePath, EMOTIONS, attentionEnvelope, getAmbientGaze, getAmbientLean, getGazeCues, getBodyActing, getActingEvents, getFaceMatrix, getFixationMotion, getExpressionAccent, EXPRESSIONS } from '../eyes.js';
 
 test('every emotion shares a finite morphable pose with positive eye sizes', () => {
   const keys = Object.keys(getPose('idle'));

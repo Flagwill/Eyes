@@ -1,7 +1,7 @@
 # Coalesce consecutive source-over paths with identical stencil coverage.
 # Upstream resolves the entire MSAA target after every path; a shared pass
 # avoids those resolves while preserving paint order and per-sample clipping.
-file(READ ${rive_qt_src}/rhi/texturetargetnode.h rive_target_header)
+file(READ ${rive_qt_upstream}/rhi/texturetargetnode.h rive_target_header)
 string(REPLACE "\r\n" "\n" rive_target_header "${rive_target_header}")
 eyes_replace_scheduling(rive_target_header
     "    void render(QRhiCommandBuffer *cb);"
@@ -32,5 +32,3 @@ eyes_replace_scheduling(rive_renderer_source
 eyes_replace_scheduling(rive_renderer_source
     "void RiveQtRhiRenderer::render(QRhiCommandBuffer *cb) const\n{\n    for (TextureTargetNode *textureTargetNode : std::as_const(m_renderNodes)) {\n        textureTargetNode->render(cb);\n    }\n}"
     "${rive_batch_render}")
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/riveqtrhirenderer.cpp
-    CONTENT "${rive_renderer_source}" @ONLY)

@@ -10,7 +10,7 @@ TryExec=eyes
 Icon=eyes-desktop
 Terminal=false
 Categories=Utility;
-Keywords=Eyes;Agent;AI;Codex;
+Keywords=Agent;AI;Codex;
 StartupNotify=false
 Actions=Hide;Quit;
 

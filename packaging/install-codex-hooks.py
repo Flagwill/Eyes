@@ -13,10 +13,6 @@ from pathlib import Path
 from typing import Any
 
 
-def source_directory() -> Path:
-    return Path(__file__).resolve().parents[1] / "integrations" / "codex"
-
-
 def codex_home(argument: str | None) -> Path:
     if argument:
         return Path(argument).expanduser()
@@ -128,7 +124,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    source = source_directory()
+    source = Path(__file__).resolve().parents[1] / "integrations" / "codex"
     adapter_source = source / "eyes-codex-hook.py"
     config_source = source / "hooks.json"
     destination_root = codex_home(args.codex_home)
@@ -143,7 +139,7 @@ def main() -> int:
         if config_destination.exists():
             existing = json.loads(config_destination.read_text(encoding="utf-8"))
         merged = merge_hooks(existing, template)
-    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+    except (OSError, ValueError, TypeError) as error:
         print(f"Eyes: cannot install Codex hooks: {error}", file=sys.stderr)
         return 1
 

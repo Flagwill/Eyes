@@ -18,11 +18,34 @@ FetchContent_MakeAvailable(eyes_rive_qt eyes_rive_runtime)
 set(rive_qt_upstream ${eyes_rive_qt_SOURCE_DIR}/src/RiveQtQuickItem)
 set(rive_qt_src ${CMAKE_CURRENT_BINARY_DIR}/rive-qt)
 file(GLOB_RECURSE rive_bridge_files RELATIVE ${rive_qt_upstream} ${rive_qt_upstream}/*)
+# Copying the originals over patched headers would force a rebuild on every configure.
+set(rive_patched_headers datatypes.h riveqsgrhirendernode.h rivestatemachineinput.h
+    renderer/riveqtrhirenderer.h rhi/texturetargetnode.h)
 foreach(bridge_file IN LISTS rive_bridge_files)
-    if(NOT bridge_file STREQUAL "riveqsgrhirendernode.h")
+    if(bridge_file IN_LIST rive_patched_headers)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${rive_qt_upstream}/${bridge_file})
+    else()
         configure_file(${rive_qt_upstream}/${bridge_file} ${rive_qt_src}/${bridge_file} COPYONLY)
     endif()
 endforeach()
+
+function(eyes_replace_scheduling variable before after)
+    set(source "${${variable}}")
+    string(FIND "${source}" "${before}" start)
+    if(start LESS 0)
+        message(FATAL_ERROR "Pinned Rive ${variable} layout changed: ${before}")
+    endif()
+    string(LENGTH "${before}" count)
+    math(EXPR end "${start} + ${count}")
+    string(SUBSTRING "${source}" ${end} -1 tail)
+    string(FIND "${tail}" "${before}" duplicate)
+    if(NOT duplicate LESS 0)
+        message(FATAL_ERROR "Ambiguous Rive ${variable} patch: ${before}")
+    endif()
+    string(REPLACE "${before}" "${after}" source "${source}")
+    set(${variable} "${source}" PARENT_SCOPE)
+endfunction()
+
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/RiveRuntime.cmake)
 file(GLOB_RECURSE rive_runtime_sources CONFIGURE_DEPENDS ${eyes_rive_runtime_SOURCE_DIR}/src/*.cpp)
 add_library(eyes-rive-runtime STATIC ${rive_runtime_sources})
@@ -31,10 +54,11 @@ set_target_properties(eyes-rive-runtime PROPERTIES POSITION_INDEPENDENT_CODE ON 
 target_include_directories(eyes-rive-runtime BEFORE PUBLIC
     ${eyes_rive_runtime_patched_include} ${eyes_rive_runtime_SOURCE_DIR}/include)
 target_compile_definitions(eyes-rive-runtime PRIVATE _RIVE_INTERNAL_)
-file(GLOB rive_qt_sources CONFIGURE_DEPENDS
-    ${rive_qt_src}/*.h ${rive_qt_src}/*.cpp
-    ${rive_qt_src}/renderer/*.h ${rive_qt_src}/renderer/*.cpp
-    ${rive_qt_src}/rhi/*.h ${rive_qt_src}/rhi/*.cpp)
+file(GLOB rive_qt_sources CONFIGURE_DEPENDS RELATIVE ${rive_qt_upstream}
+    ${rive_qt_upstream}/*.h ${rive_qt_upstream}/*.cpp
+    ${rive_qt_upstream}/renderer/*.h ${rive_qt_upstream}/renderer/*.cpp
+    ${rive_qt_upstream}/rhi/*.h ${rive_qt_upstream}/rhi/*.cpp)
+list(TRANSFORM rive_qt_sources PREPEND "${rive_qt_src}/")
 list(FILTER rive_qt_sources EXCLUDE REGEX "(riveqtquickplugin|rivequickpainteditem|riveqtpaint)\\.(h|cpp)$")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/cmake/RiveRuntime.cmake

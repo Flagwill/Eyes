@@ -1,21 +1,5 @@
 # Demand-driven scheduling for the checksum-pinned LGPL Qt bridge. The asset
 # contains static basis poses; the shared model is its only animation clock.
-function(eyes_replace_scheduling variable before after)
-    set(source "${${variable}}")
-    string(FIND "${source}" "${before}" start)
-    if(start LESS 0)
-        message(FATAL_ERROR "Pinned Rive scheduling layout changed: ${before}")
-    endif()
-    string(LENGTH "${before}" count)
-    math(EXPR end "${start} + ${count}")
-    string(SUBSTRING "${source}" ${end} -1 tail)
-    string(FIND "${tail}" "${before}" duplicate)
-    if(NOT duplicate LESS 0)
-        message(FATAL_ERROR "Ambiguous Rive scheduling patch: ${before}")
-    endif()
-    string(REPLACE "${before}" "${after}" source "${source}")
-    set(${variable} "${source}" PARENT_SCOPE)
-endfunction()
 
 file(READ ${rive_qt_src}/riveqtquickitem.cpp rive_item_source)
 string(REPLACE "\r\n" "\n" rive_item_source "${rive_item_source}")
@@ -68,7 +52,7 @@ file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/rivestatemachineinput.cpp
 list(REMOVE_ITEM rive_qt_sources ${rive_qt_src}/rivestatemachineinput.cpp)
 list(APPEND rive_qt_sources ${CMAKE_CURRENT_BINARY_DIR}/rivestatemachineinput.cpp)
 
-file(READ ${rive_qt_src}/rivestatemachineinput.h rive_input_header)
+file(READ ${rive_qt_upstream}/rivestatemachineinput.h rive_input_header)
 string(REPLACE "\r\n" "\n" rive_input_header "${rive_input_header}")
 eyes_replace_scheduling(rive_input_header
     "    Q_INVOKABLE void setRiveProperty(const QString &propertyName, const QVariant &value);"
@@ -97,10 +81,6 @@ eyes_replace_scheduling(rive_rhi_header
 eyes_replace_scheduling(rive_rhi_header
     "    void prepare() override;"
     "    void prepare() override;\n    void requestFrame() { m_eyesDirty = true; }")
-file(CONFIGURE OUTPUT ${rive_qt_src}/riveqsgrhirendernode.h
-    CONTENT "${rive_rhi_header}" @ONLY)
-list(APPEND rive_qt_sources ${rive_qt_src}/riveqsgrhirendernode.h)
-list(REMOVE_DUPLICATES rive_qt_sources)
 
 file(READ ${rive_qt_src}/renderer/riveqtrhirenderer.cpp rive_renderer_source)
 string(REPLACE "\r\n" "\n" rive_renderer_source "${rive_renderer_source}")
@@ -109,8 +89,6 @@ string(REPLACE "\r\n" "\n" rive_renderer_source "${rive_renderer_source}")
 eyes_replace_scheduling(rive_renderer_source
     "void RiveQtRhiRenderer::updateViewPort(const QRectF &viewportRect)\n{\n    while (!m_renderNodes.empty()) {"
     "void RiveQtRhiRenderer::updateViewPort(const QRectF &viewportRect)\n{\n    if (m_viewportRect == viewportRect)\n        return;\n\n    while (!m_renderNodes.empty()) {")
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/riveqtrhirenderer.cpp
-    CONTENT "${rive_renderer_source}" @ONLY)
 list(REMOVE_ITEM rive_qt_sources ${rive_qt_src}/renderer/riveqtrhirenderer.cpp)
 list(APPEND rive_qt_sources ${CMAKE_CURRENT_BINARY_DIR}/riveqtrhirenderer.cpp)
 
@@ -126,13 +104,9 @@ eyes_replace_scheduling(rive_target_source
 eyes_replace_scheduling(rive_target_source
     "    int flipped = rhi->isYUpInFramebuffer() ? 1 : 0;"
     "    int flipped = riveProjectionFlipsY(*m_projectionMatrix);")
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/texturetargetnode.cpp
-    CONTENT "${rive_target_source}" @ONLY)
 list(REMOVE_ITEM rive_qt_sources ${rive_qt_src}/rhi/texturetargetnode.cpp)
 list(APPEND rive_qt_sources ${CMAKE_CURRENT_BINARY_DIR}/texturetargetnode.cpp)
 
-# RiveAntialiasing already generated this source, retaining its MSAA/SMAA and
-# premultiplied-alpha changes. Extend that same adapted source.
 eyes_replace_scheduling(rive_rhi_source
     "    if (m_renderer) {\n        m_renderer->updateViewPort(m_rect);"
     "    const bool eyesRedraw = m_eyesDirty || m_verticesDirty;\n    if (eyesRedraw && m_renderer) {\n        m_renderer->updateViewPort(m_rect);")
@@ -156,5 +130,3 @@ eyes_replace_scheduling(rive_rhi_source
 eyes_replace_scheduling(rive_rhi_source
     "    if (m_postprocessing) {\n        m_postprocessing->postprocess(rhi, commandBuffer, isCurrentRenderBufferA());"
     "    if (eyesRedraw && m_postprocessing) {\n        m_postprocessing->postprocess(rhi, commandBuffer, isCurrentRenderBufferA());")
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/riveqsgrhirendernode.cpp
-    CONTENT "${rive_rhi_source}" @ONLY)

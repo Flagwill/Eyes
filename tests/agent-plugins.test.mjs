@@ -333,12 +333,14 @@ test('the installed opencode plugin drives the shared engine through its own hoo
     '',
   ].join('\n'));
 
-  const previous = { ...process.env };
+  const { EYES_HOOK_ENGINE, EYES_TEST_RECORD } = process.env;
   process.env.EYES_HOOK_ENGINE = recorder;
   process.env.EYES_TEST_RECORD = record;
   t.after(() => {
-    process.env.EYES_HOOK_ENGINE = previous.EYES_HOOK_ENGINE;
-    process.env.EYES_TEST_RECORD = previous.EYES_TEST_RECORD;
+    for (const [name, value] of Object.entries({ EYES_HOOK_ENGINE, EYES_TEST_RECORD })) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   });
 
   const { default: plugin } = await import(join(root, 'plugins/eyes/index.ts'));
@@ -364,7 +366,7 @@ test('the installed opencode plugin drives the shared engine through its own hoo
       },
     },
   };
-  await plugin.setup(ctx);
+  t.after(await plugin.setup(ctx));
   assert.deepEqual([...hooks.keys()].sort(), ['execute.after', 'execute.before']);
 
   await hooks.get('execute.before')({
@@ -435,7 +437,7 @@ test('installer installs both hosts, is idempotent and skips absent tools', asyn
   const bare = join(root, 'bare');
   mkdirSync(bare, { recursive: true });
   const skipped = await run('python3', [INSTALLER], {
-    env: { ...process.env, HOME: bare, XDG_CONFIG_HOME: join(bare, '.config') },
+    env: { ...process.env, HOME: bare, OPENCODE_CONFIG_DIR: '' },
   });
   assert.equal(skipped.code, 0, skipped.stderr);
   assert.match(skipped.stdout, /skipped/);
@@ -504,31 +506,24 @@ time.sleep(120)
   assert.ok(elapsed < 10000, `engine blocked for ${elapsed}ms`);
 });
 
-test('a host that loads the plugin twice reports a session once', async () => {
+test('a host that loads the plugin twice registers hooks and subscribes once', async (t) => {
   const opencode = await import('../integrations/plugins/eyes-opencode.ts');
   const calls = [];
   const fakeContext = {
     tool: {
-      hook: async (name, handler) => { calls.push(name); },
+      hook: async (name) => { calls.push(name); },
     },
     event: {
-      subscribe: async function* () {
-        yield {
-          type: 'session.execution.started',
-          data: { sessionID: 'session-duplicate' },
-        };
+      subscribe() {
+        calls.push('subscribe');
+        return [];
       },
     },
   };
 
-  const scope = globalThis;
-  delete scope.__eyesOpencodeOwner;
   const first = opencode.plugin.setup(fakeContext);
   const second = opencode.plugin.setup(fakeContext);
-  await Promise.all([first, second]);
-  await new Promise((resolve) => setTimeout(resolve, 50));
-
-  // Only the first instance may register hooks; the second one stays silent.
-  assert.deepEqual(calls, ['execute.before', 'execute.after']);
-  delete scope.__eyesOpencodeOwner;
+  const [dispose] = await Promise.all([first, second]);
+  t.after(dispose);
+  assert.deepEqual(calls, ['execute.before', 'execute.after', 'subscribe']);
 });

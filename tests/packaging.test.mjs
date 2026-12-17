@@ -14,7 +14,7 @@ test('desktop wallpaper renders the eyes without status copy or HUD labels', () 
   assert.doesNotMatch(wallpaper, /AGENT PRESENCE|DESKTOP HARNESS|hostState/);
 });
 
-test('user install is opt-in, exports a launchable app, and restarts only failures', () => {
+test('user install is opt-in, exports a launchable app, and restarts only failures', (t) => {
   const installer = readFileSync('packaging/install-user.sh', 'utf8');
   assert.match(installer, /ConditionPathExists=!\$visibility_marker/);
   assert.match(installer, /Restart=on-failure/);
@@ -26,7 +26,6 @@ test('user install is opt-in, exports a launchable app, and restarts only failur
   );
   assert.match(installer, /systemctl --user disable eyes-desktop\.service/);
   assert.match(installer, /rm -f "\$autostart_entry"/);
-  assert.match(installer, /Exec="\$install_prefix\/bin\/eyes" show/);
   assert.doesNotMatch(installer, /Restart=always/);
   assert.doesNotMatch(installer, /systemctl --user enable eyes-desktop\.service/);
   assert.doesNotMatch(installer, /bin\/eyes" host-start/);
@@ -47,6 +46,18 @@ test('user install is opt-in, exports a launchable app, and restarts only failur
   assert.match(application, /^Exec=eyes show$/m);
   assert.match(application, /^Icon=eyes-desktop$/m);
   assert.match(application, /^Actions=Hide;Quit;$/m);
+  const prefix = mkdtempSync(join(tmpdir(), 'eyes prefix-'));
+  t.after(() => rmSync(prefix, { recursive: true, force: true }));
+  mkdirSync(join(prefix, 'share/applications'), { recursive: true });
+  const render = installer.match(/^application_entry=.*\n[\s\S]*?^done < .*eyes-desktop\.desktop" > "\$application_entry"$/m);
+  assert.ok(render);
+  execFileSync('bash', ['-ec', render[0]], {
+    env: { project_root: process.cwd(), install_prefix: prefix },
+  });
+  const entry = readFileSync(join(prefix, 'share/applications/eyes-desktop.desktop'), 'utf8');
+  assert.deepEqual(entry.match(/^Exec=.*$/gm),
+    ['show', 'hide', 'quit'].map(action => `Exec="${prefix}/bin/eyes" ${action}`));
+  assert.ok(entry.includes(`TryExec=${prefix}/bin/eyes\n`));
 });
 
 test('the application icon and the tray mark share one geometric eye', () => {

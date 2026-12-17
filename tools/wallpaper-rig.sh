@@ -33,7 +33,7 @@ settle=4
 keep_runtime=0
 
 usage() {
-  sed -n '3,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '/^# 用法：/,/^$/s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -63,7 +63,8 @@ if [[ -z "${EYES_RIG_IN_DBUS:-}" ]]; then
     2> "$outer_dir/dbus.log")"
   exec 3>&-
   export EYES_RIG_DBUS_ADDRESS="$dbus_address"
-  export EYES_RIG_DBUS_PID="$(cat "$outer_dir/dbus.pid")"
+  EYES_RIG_DBUS_PID="$(cat "$outer_dir/dbus.pid")"
+  export EYES_RIG_DBUS_PID
   export EYES_RIG_DBUS_DIR="$outer_dir"
   exec "$0" "${original_args[@]}"
 fi
@@ -130,13 +131,11 @@ kill_by_env() {
 # 按命令行匹配兜底：kwin_wayland 会禁用 dumpable，/proc/<pid>/environ 读不到，
 # 只能靠命令行里带的 socket 名认领。
 kill_by_cmdline() {
-  local pattern="$1" pid cmd
+  local pid
   for pid in /proc/[0-9]*; do
     pid="${pid#/proc/}"
     [[ "$pid" == "$$" ]] && continue
-    cmd="$( { tr '\0' ' ' < "/proc/$pid/cmdline"; } 2>/dev/null )" || continue
-    [[ -z "$cmd" ]] && continue
-    [[ "$cmd" == *"$pattern"* ]] || continue
+    grep -Fzxq -- "$socket_name" "/proc/$pid/cmdline" 2>/dev/null || continue
     kill -TERM "$pid" 2>/dev/null || true
   done
 }
@@ -152,9 +151,9 @@ cleanup() {
   sleep 0.3
   kill_by_env
   # 兜底：按命令行认领仍带本 rig socket 名的残留。
-  kill_by_cmdline "--socket $socket_name"
+  kill_by_cmdline
   sleep 0.3
-  kill_by_cmdline "--socket $socket_name"
+  kill_by_cmdline
   if [[ -n "${EYES_RIG_DBUS_PID:-}" ]]; then
     kill -TERM "$EYES_RIG_DBUS_PID" 2>/dev/null || true
   fi
@@ -207,12 +206,12 @@ wait_for_log() {
 socket_exists() { [[ -S "$XDG_RUNTIME_DIR/$socket_name" ]]; }
 
 activity_manager_ready() {
-  busctl --address="$DBUS_SESSION_BUS_ADDRESS" list 2>/dev/null \
+  timeout 5 busctl --address="$DBUS_SESSION_BUS_ADDRESS" list 2>/dev/null \
     | grep -q '^org.kde.ActivityManager'
 }
 
 portal_ready() {
-  busctl --address="$DBUS_SESSION_BUS_ADDRESS" list 2>/dev/null \
+  timeout 5 busctl --address="$DBUS_SESSION_BUS_ADDRESS" list 2>/dev/null \
     | grep -q 'org.freedesktop.portal.Desktop'
 }
 
@@ -275,14 +274,6 @@ LockOnResume=false
 EOF
 }
 
-# 锁屏若仍被拉起，就把它收掉：截图必须看到桌面本身。
-kill_lockscreen() {
-  local pid
-  for pid in $(pgrep -f kscreenlocker_greet 2>/dev/null); do
-    kill -KILL "$pid" 2>/dev/null || true
-  done
-}
-
 write_desktop_config() {
   local image=""
   local candidate
@@ -323,41 +314,29 @@ wallpaper_call() {
 set_baseline_wallpaper() {
   local image="file:///usr/share/wallpapers/Air/contents/images/1440x2960.png"
   [[ -f "${image#file://}" ]] || { log "找不到基线壁纸 $image"; return 1; }
-  qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+  timeout 20 qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
     "const img='$image';desktops().forEach(function(d){d.wallpaperPlugin='org.kde.image';d.currentConfigGroup=['Wallpaper','org.kde.image','General'];d.writeConfig('Image',img);d.writeConfig('FillMode','1');});" \
-    >/dev/null 2>&1
+    >/dev/null || return 1
   sleep 3
 }
 
 # 自动校验：挂载后画面必须变，恢复后必须回到基线。
 verify_cycle() {
-  local rc=0
-  python3 - "$1" "$2" "$3" <<'PY' || rc=$?
+  python3 - "$1" "$2" "$3" <<'PY'
 import sys
-try:
-    from PIL import Image, ImageChops
-except Exception:
-    sys.exit(1)
+from PIL import Image, ImageChops
 
-def diff_ratio(a, b):
-    ia = Image.open(a).convert("RGB")
-    ib = Image.open(b).convert("RGB")
-    diff = ImageChops.difference(ia, ib).convert("L")
-    return sum(diff.histogram()[1:]) / float(ia.width * ia.height)
-
-mounted = diff_ratio(sys.argv[1], sys.argv[2])
-restored = diff_ratio(sys.argv[1], sys.argv[3])
-print("[rig] 校验: 基线vs挂载 %.2f%%, 基线vs恢复 %.2f%%" % (mounted * 100, restored * 100))
-if mounted < 0.01:
-    print("[rig] 校验失败: 挂载后画面没有变化")
-    sys.exit(2)
-if restored > 0.01:
-    print("[rig] 校验失败: 恢复后画面没有回到基线")
-    sys.exit(2)
+baseline, mounted, restored = (Image.open(path).convert("RGB") for path in sys.argv[1:])
+if not baseline.size == mounted.size == restored.size:
+    sys.exit("[rig] 校验失败: 截图尺寸不一致")
+diff = ImageChops.difference(baseline, mounted).convert("L")
+changed = sum(diff.histogram()[1:]) / (baseline.width * baseline.height)
+if changed < 0.01:
+    sys.exit("[rig] 校验失败: 挂载后画面没有明显变化")
+if ImageChops.difference(baseline, restored).getbbox() is not None:
+    sys.exit("[rig] 校验失败: 恢复后画面没有回到基线")
+print(f"[rig] 校验: 挂载后变化 {changed:.2%}，恢复后与基线逐像素一致")
 PY
-  if [[ $rc -eq 2 ]]; then return 1; fi
-  if [[ $rc -eq 1 ]]; then log "跳过自动校验（缺 Pillow）"; fi
-  return 0
 }
 
 log "运行时目录: $runtime_root"
@@ -424,9 +403,7 @@ for cycle in $(seq 1 "$cycles"); do
   else
     log "等待壁纸加载证据超时，截图可能拍不到新壁纸"
   fi
-  sleep 2
-  kill_lockscreen
-  sleep 1
+  sleep 3
   capture "$capture_dir/$capture_stamp-cycle${cycle}-mounted.png" || {
     log "截图失败：会话可能已经死亡，终止 rig"
     exit 1
@@ -435,9 +412,7 @@ for cycle in $(seq 1 "$cycles"); do
   log "=== 循环 $cycle/$cycles：恢复 ==="
   wallpaper_call restore || { log "恢复失败"; exit 1; }
   # 恢复要等 org.kde.image 真正加载完图片才看得出来，比挂载多等一会儿。
-  sleep $(( settle * 2 ))
-  kill_lockscreen
-  sleep 1
+  sleep $(( settle * 2 + 1 ))
   capture "$capture_dir/$capture_stamp-cycle${cycle}-restored.png" || {
     log "截图失败：会话可能已经死亡，终止 rig"
     exit 1

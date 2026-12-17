@@ -1,7 +1,5 @@
 # Source-over scenes need one multisample colour surface. Defer the two
 # destination-reading blend surfaces until an active path actually needs them.
-file(READ ${rive_qt_src}/renderer/riveqtrhirenderer.h rive_renderer_header)
-string(REPLACE "\r\n" "\n" rive_renderer_header "${rive_renderer_header}")
 eyes_replace_scheduling(rive_renderer_header
     "    void render(QRhiCommandBuffer *cb) const;"
     "    void render(QRhiCommandBuffer *cb) const;\n    bool needsBlendBuffers() const;")
@@ -43,5 +41,3 @@ string(REPLACE "m_renderSurfaceIntern.texture," "getRenderBufferIntern()," rive_
 eyes_replace_scheduling(rive_rhi_source
     "m_renderSurfaceA.texture, m_renderSurfaceB.texture);"
     "m_renderSurfaceA.texture, getRenderBufferB());")
-file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/riveqsgrhirendernode.cpp
-    CONTENT "${rive_rhi_source}" @ONLY)

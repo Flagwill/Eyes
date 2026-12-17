@@ -18,10 +18,6 @@ import { fileURLToPath } from "node:url";
 const ENGINE_NAME = "eyes_hook_engine.py";
 const TIMEOUT_MS = 5000;
 
-function python() {
-  return process.env.EYES_HOOK_PYTHON || "python3";
-}
-
 function candidates(importMetaUrl) {
   const found = [];
   const explicit = process.env.EYES_HOOK_ENGINE;
@@ -50,7 +46,7 @@ function run(engine, event) {
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn(python(), [engine], {
+      child = spawn(process.env.EYES_HOOK_PYTHON || "python3", [engine], {
         stdio: ["pipe", "ignore", "ignore"],
         // The engine must survive its host. opencode stops its whole
         // process group when a run ends, and an engine that is torn down
@@ -89,10 +85,7 @@ function run(engine, event) {
  */
 export function createBridge(importMetaUrl) {
   const engine = resolveEngine(importMetaUrl);
-  // A host can evaluate this module more than once in one process and give
-  // every copy its own bridge. The queue has to be shared as well, otherwise
-   // two copies run the state machine at the same time and they fight over
-   // the same session lock.
+  // Repeated module loads must share a queue to avoid racing on the session lock.
   const scope = globalThis;
   const key = `__eyesBridgeQueue:${engine}`;
   if (!scope[key]) scope[key] = Promise.resolve();

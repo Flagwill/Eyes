@@ -1,7 +1,7 @@
 # Hardware MSAA already covers geometry at native pixel density. Avoid an
 # additional full-target SMAA filter when at least four samples are available;
 # keep SMAA for low-sample backends and as an explicitly selectable mode.
-file(READ ${rive_qt_src}/datatypes.h rive_types_header)
+file(READ ${rive_qt_upstream}/datatypes.h rive_types_header)
 string(REPLACE "\r\n" "\n" rive_types_header "${rive_types_header}")
 eyes_replace_scheduling(rive_types_header
     "        SMAA = 0x01"

@@ -8,7 +8,7 @@ Eyes 通过 opencode 的插件 API 接入本机 opencode。opencode 没有 Codex
 npm run opencode:plugin:install    # 或运行 packaging/install-user.sh，它会一并调用
 ```
 
-安装器把下列文件放进 `~/.config/opencode/plugins/eyes/`：
+安装器默认把下列文件放进 `~/.config/opencode/plugins/eyes/`：
 
 | 文件 | 作用 |
 | --- | --- |
@@ -16,7 +16,7 @@ npm run opencode:plugin:install    # 或运行 packaging/install-user.sh，它�
 | `eyes-bridge.mjs` | 事件投递桥：串行化事件、启动引擎进程、保证宿主收尾不吞事件 |
 | `eyes_hook_engine.py` | `integrations/codex/eyes-codex-hook.py` 的同源副本（共享状态机） |
 
-opencode 只从 `~/.config/opencode/plugins/` 加载插件，不认 `OPENCODE_CONFIG_DIR`；未显式指定目录且该目录不存在时安装器跳过，不为没有 opencode 的机器创建目录。已运行的 opencode 服务会在下次加载插件时生效，重新启动 opencode 即可确认。
+安装器依次采用 `--opencode-home`、`OPENCODE_CONFIG_DIR`、`~/.config/opencode` 作为配置目录，再写入其下的 `plugins/eyes/`。未指定参数或环境变量且默认目录不存在时会跳过。使用自定义目录时，请确认运行中的 opencode 会加载该目录。安装后可重启 opencode 验证。
 
 ## 事件映射
 
