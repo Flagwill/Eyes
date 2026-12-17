@@ -135,6 +135,22 @@ Item {
                 }
             }
         }
+        function test_violet_surface_and_wink() {
+            settle("idle");
+            const image = grabImage(eyes);
+            const crown = sample(image, point("l", 0, -.8));
+            const base = sample(image, point("l", 0, .8));
+            verify(base.r > crown.r + 40 && base.g > crown.g + 20,
+                "The lower lilac reflection should be distinct from the violet crown");
+            eyes.simulation.reducedMotion = false;
+            eyes.simulation.autonomous = true;
+            eyes.simulation.setEmotion("happy");
+            for (let i = 0; i < 122; i++) eyes.advance(1 / 60);
+            wait(100);
+            const wink = grabImage(eyes);
+            verify(sample(wink, point("l", 0, 0)).g < 150);
+            verify(sample(wink, point("r", 0, 0)).g > 250);
+        }
         function test_blink_and_input_transparency() {
             settle("idle");
             compare(eyes.renderer.enabled,false);

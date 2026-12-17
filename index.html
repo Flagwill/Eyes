@@ -43,7 +43,7 @@
         <button class="icon-button" id="backdrop" aria-label="切换壁纸配色" title="切换壁纸配色"><svg><use href="#i-spark"/></svg></button>
         <button class="icon-button" id="reset" aria-label="恢复默认" title="恢复默认"><svg><use href="#i-reset"/></svg></button>
       </div>
-      <div class="stage-bottom"><span class="presence"><span></span><span id="presence-text">Eyes 在线</span></span><span class="stage-note">轻点双眼 · 收获一点开心</span><span class="coordinates">SPRING MOTION <span>∞</span></span></div>
+      <div class="stage-bottom"><span class="presence"><span></span><span id="presence-text">Eyes 在线</span></span><span class="stage-note">轻点或轻抚双眼 · 收获一点开心</span><span class="coordinates">SPRING MOTION <span>∞</span></span></div>
       <div class="demo-progress" id="demo-progress"></div>
     </section>
 
@@ -54,13 +54,13 @@
       <div class="studio-heading activity-heading"><div><span class="section-index">02</span><h2>正在忙什么？</h2><span class="section-subtitle">从听懂任务，到交出成果</span></div></div>
       <div class="activities" id="activities" aria-label="智能体工作状态"></div>
       <div class="tools-row">
-        <div class="motion-tools"><span class="tool-label">小动作</span><button class="button action" id="blink"><svg><use href="#i-eye"/></svg>眨眨眼 <kbd>空格</kbd></button><div class="gaze-pad" role="group" aria-label="视线方向"><button data-look="-1,-1" aria-label="看左上">↖</button><button data-look="0,-1" aria-label="向上看">↑</button><button data-look="1,-1" aria-label="看右上">↗</button><button data-look="-1,0" aria-label="向左看">←</button><button data-look="0,0" aria-label="看正前方">·</button><button data-look="1,0" aria-label="向右看">→</button><button data-look="-1,1" aria-label="看左下">↙</button><button data-look="0,1" aria-label="向下看">↓</button><button data-look="1,1" aria-label="看右下">↘</button></div><span class="look-label">四处看看</span></div>
+        <div class="motion-tools"><span class="tool-label">小动作</span><button class="button action" id="blink"><svg><use href="#i-eye"/></svg>眨眨眼 <kbd>空格</kbd></button><button class="button action" id="wake"><svg><use href="#i-spark"/></svg>苏醒 <kbd>W</kbd></button><div class="gaze-pad" role="group" aria-label="视线方向"><button data-look="-1,-1" aria-label="看左上">↖</button><button data-look="0,-1" aria-label="向上看">↑</button><button data-look="1,-1" aria-label="看右上">↗</button><button data-look="-1,0" aria-label="向左看">←</button><button data-look="0,0" aria-label="看正前方">·</button><button data-look="1,0" aria-label="向右看">→</button><button data-look="-1,1" aria-label="看左下">↙</button><button data-look="0,1" aria-label="向下看">↓</button><button data-look="1,1" aria-label="看右下">↘</button></div><span class="look-label">四处看看</span></div>
         <div class="range-control"><label for="energy">活泼程度 <output id="energy-value">65%</output></label><input id="energy" type="range" min="0" max="100" value="65" aria-label="活泼程度"></div>
         <div class="range-control frost-control"><label for="frost">磨砂浓度 <output id="frost-value">56%</output></label><input id="frost" type="range" min="0" max="100" value="56" aria-label="磨砂浓度"></div>
         <button class="button primary" id="demo"><svg><use href="#i-play"/></svg><span>演示工作周期</span></button>
       </div>
     </section>
-    <footer><span><span class="footer-dot"></span> 不只是状态指示，更是一点陪伴。</span><span><kbd>1</kbd>—<kbd>8</kbd> 切换神态 <span class="footer-separator">／</span><kbd>↑↓←→</kbd> 移动视线 <span class="footer-separator">／</span><kbd>F</kbd> 沉浸</span></footer>
+    <footer><span><span class="footer-dot"></span> 不只是状态指示，更是一点陪伴。</span><span><kbd>1</kbd>—<kbd>8</kbd> 切换神态 <span class="footer-separator">／</span><kbd>↑↓←→</kbd> 移动视线 <span class="footer-separator">／</span><kbd>W</kbd> 苏醒 <span class="footer-separator">／</span><kbd>F</kbd> 沉浸</span></footer>
   </main>
   <button class="button immersive-exit" id="exit-immersive"><svg><use href="#i-close"/></svg>退出沉浸 <kbd>Esc</kbd></button>
   <script type="module" src="app.js"></script>

@@ -90,6 +90,56 @@ test('blink closes quickly, opens slowly, supports a second blink, and returns t
   for (let t = -0.1; t < 1; t += 0.001) assert.ok(blinkAmount(t, true) >= 0 && blinkAmount(t, true) <= 1);
 });
 
+test('a smile winks once, yields to a blink and releases smoothly on interruption', () => {
+  for (const id of ['happy', 'complete']) {
+    const sim = new EyeSimulation({random: () => .5});
+    sim.setEmotion(id);
+    let peak = 0, pulses = 0, last = 0;
+    for (let i = 0; i < 270; i++) {
+      if (i === 120) sim.setEmotion(id);
+      const frame = sim.update(1 / 60);
+      const offset = frame.rightBlink - frame.blink;
+      assert.ok(offset >= 0 && frame.rightBlink <= 1);
+      assert.ok(Math.abs(offset - last) < .16);
+      if (offset > .6 && last <= .6) pulses++;
+      peak = Math.max(offset, peak);
+      last = offset;
+    }
+    assert.equal(pulses, 1);
+    assert.ok(peak > .8 && last < .001);
+    sim.setEmotion('idle');
+    for (let i = 0; i < 90; i++) sim.update(1 / 60);
+    sim.setEmotion(id);
+    for (let i = 0; i < 121; i++) sim.update(1 / 60);
+    const held = sim.lastFrame;
+    sim.paused = true;
+    assert.equal(sim.update(30), held);
+    sim.paused = false;
+    sim.setEmotion('thinking');
+    assert.equal(sim.update(0).rightBlink, held.rightBlink);
+    sim.blink();
+    sim.update(.05);
+    const closed = sim.update(.05);
+    assert.ok(closed.blink > .98 && closed.rightBlink > .98);
+    for (let i = 0; i < 60; i++) sim.update(1 / 60);
+    assert.ok(sim.lastFrame.rightBlink < .001);
+    sim.reducedMotion = true;
+    sim.setEmotion(id);
+    for (let i = 0; i < 240; i++) {
+      const frame = sim.update(1 / 60);
+      assert.equal(frame.rightBlink, frame.blink);
+    }
+  }
+});
+
+test('task posture follows the tool or the listener and returns to rest', () => {
+  assert.ok(getBodyActing('editing', 1.1, 10).nod > 0);
+  assert.ok(getBodyActing('editing', 4.6, 10).nod < 0);
+  assert.ok(getBodyActing('listening', 1.8, 10).lean > .01);
+  assert.ok(getBodyActing('waiting', 4, 10).lean > .01);
+  assert.deepEqual(getBodyActing('waiting', 18, 18), {lean: 0, nod: 0});
+});
+
 test('happy eyes trace parallel spline edges with constant band thickness', () => {
   const pose = getPose('happy');
   for (const gazeX of [-40, 0, 40]) for (const gazeY of [-28, 0, 28]) {
@@ -1328,4 +1378,67 @@ test('reduced motion skips the wake, and a simulation that never woke keeps its 
   }
   const idle = new EyeSimulation();
   for (let i = 0; i < 30; i++) assert.equal(idle.update(1 / 60).accents, 1);
+});
+
+test('internal material profile differentiates moods and stays bounded across all expressions', () => {
+  const core = globalThis.EyesCore;
+  for (const { id } of EXPRESSIONS) {
+    const pose = getPose(id);
+    for (const side of ['l', 'r']) {
+      const m = core.getMaterialProfile(pose, side);
+      for (const key of ['upperShade', 'lowerGlow', 'warmWash', 'coolWash']) {
+        assert.ok(Number.isFinite(m[key]) && m[key] >= 0 && m[key] <= 1, `${id} ${side} ${key}`);
+      }
+    }
+  }
+  const happy = core.getMaterialProfile(getPose('happy'), 'l');
+  const sleepy = core.getMaterialProfile(getPose('sleepy'), 'l');
+  const curious = core.getMaterialProfile(getPose('curious'), 'r');
+  assert.ok(happy.warmWash > 0.8 && happy.lowerGlow > sleepy.lowerGlow + 0.4);
+  assert.ok(sleepy.upperShade > happy.upperShade + 0.4);
+  assert.ok(curious.coolWash > 0.5);
+});
+
+test('expanded idle phrases, wink head-cock, cursor-speed delight and new accessories stay continuous', () => {
+  const core = globalThis.EyesCore;
+  const duration = core.getPerformanceDuration('idle');
+  const firstGlances = new Set();
+  for (let cycle = 0; cycle < 12; cycle++) {
+    const glance = getAmbientGaze('idle', cycle * duration + 5.3);
+    firstGlances.add(`${glance.x},${glance.y}`);
+  }
+  assert.ok(firstGlances.size >= 6, 'idle cycles rotate through six distinct gaze phrases');
+
+  const happySim = new EyeSimulation({ random: () => 0.99 });
+  happySim.follow = false;
+  happySim.setEmotion('happy');
+  let maxWinkTilt = 0;
+  for (let i = 0; i < 160; i++) {
+    const frame = happySim.update(1 / 60);
+    if (frame.rightBlink - frame.blink > 0.5) maxWinkTilt = Math.max(maxWinkTilt, frame.pose.tilt);
+  }
+  assert.ok(maxWinkTilt > 0.005, 'winking playfully cocks the face');
+
+  const brisk = new EyeSimulation({ random: () => 0.99 });
+  brisk.follow = true;
+  for (let i = 0; i < 20; i++) {
+    brisk.setPointer(-30 + i * 3, 0, true);
+    brisk.update(1 / 60);
+  }
+  assert.ok(brisk.lastFrame.face.lean > 0.001, 'brisk cursor movement invites a subtle lean-in');
+
+  const still = new EyeSimulation({ random: () => 0.99 });
+  still.follow = true;
+  still.setPointer(15, 0, true);
+  for (let i = 0; i < 120; i++) still.update(1 / 60);
+  assert.ok(Math.abs(still.pointerSpeed) < 1e-6, 'a stationary cursor carries zero speed lean');
+
+  const curiousAccents = core.getAccentStates(getPose('curious'));
+  const confusedAccents = core.getAccentStates(getPose('confused'));
+  const sleepyAccents = core.getAccentStates(getPose('sleepy'));
+  const happyAccents = core.getAccentStates(getPose('happy'));
+  assert.ok(curiousAccents['curious-spark'].opacity > 0.5);
+  assert.ok(confusedAccents['question-small'].opacity > 0.4);
+  assert.ok(sleepyAccents['sleep-z-tiny'].opacity > 0.3);
+  assert.ok(happyAccents['star-micro'].opacity > 0.5 && happyAccents['cheek-glow-l'].opacity > 0.15);
 });

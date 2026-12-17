@@ -10,6 +10,7 @@ let temporaryToken = 0;
 let petReturnEmotion = null;
 let dusk = false;
 let cursorPosition = null;
+let petTracker = { x: 0, dir: 0, turns: 0, travel: 0, since: 0, cooldownUntil: 0 };
 
 $('#emotions').innerHTML = EMOTIONS.map((emotion, i) => `<button class="emotion-button" data-emotion="${emotion.id}" aria-pressed="${i === 0}"><span class="emotion-number">0${i + 1}</span><canvas class="mini-face" width="192" height="108" aria-hidden="true"></canvas><span>${emotion.short}</span></button>`).join('');
 $('#activities').innerHTML = [...new Set(ACTIVITIES.map(item => item.group))].map(group =>
@@ -61,6 +62,10 @@ $('#activities').addEventListener('click', event => {
 });
 
 $('#blink').addEventListener('click', () => eyes.blink());
+$('#wake').addEventListener('click', () => {
+  stage.classList.remove('completion-hidden');
+  eyes.wake();
+});
 document.querySelectorAll('[data-look]').forEach((button) => button.addEventListener('click', () => eyes.look(...button.dataset.look.split(',').map(Number))));
 
 function toggleAutonomy(value = !eyes.autonomous) {
@@ -82,11 +87,45 @@ function updatePointer() {
   eyes.pointer = { ...getPointerGaze(cursorPosition.x, cursorPosition.y, stage.getBoundingClientRect(), document.body.classList.contains('immersive')), active: true, until: 0 };
 }
 
+function triggerPetJoy(durationMs, description) {
+  const previous = petReturnEmotion || eyes.emotion;
+  selectEmotion('happy', description ? { description } : undefined);
+  petReturnEmotion = previous;
+  const token = temporaryToken;
+  temporaryEmotion = setTimeout(() => { if (token === temporaryToken) selectEmotion(previous); }, durationMs);
+}
+
 document.addEventListener('pointermove', (event) => {
   if (event.pointerType === 'touch') return;
   cursorPosition = { x: event.clientX, y: event.clientY };
   if (eyes.follow) eyes.gaze.until = 0;
   updatePointer();
+  const rect = stage.getBoundingClientRect();
+  const now = performance.now();
+  const distance = Math.hypot((event.clientX - rect.left - eyes.layout.centerX) / eyes.scale, (event.clientY - rect.top - eyes.layout.centerY) / eyes.scale);
+  if (distance > 190 || stage.classList.contains('completion-hidden') || now < petTracker.cooldownUntil) {
+    if (distance > 220) petTracker.turns = 0;
+    return;
+  }
+  const dx = event.clientX - petTracker.x;
+  petTracker.x = event.clientX;
+  if (now - petTracker.since > 1100) {
+    petTracker.since = now;
+    petTracker.turns = 0;
+    petTracker.travel = 0;
+    petTracker.dir = 0;
+  }
+  if (Math.abs(dx) < 4) return;
+  const dir = Math.sign(dx);
+  petTracker.travel += Math.abs(dx) / Math.max(0.5, eyes.scale);
+  if (petTracker.dir && dir !== petTracker.dir) petTracker.turns++;
+  petTracker.dir = dir;
+  if (petTracker.turns >= 3 && petTracker.travel >= 40) {
+    petTracker.turns = 0;
+    petTracker.travel = 0;
+    petTracker.cooldownUntil = now + 2800;
+    triggerPetJoy(2400, '好舒服～谢谢你的摸摸！');
+  }
 });
 
 function releasePointer() {
@@ -107,11 +146,7 @@ $('#eyes').addEventListener('click', (event) => {
     eyes.look((event.clientX - rect.left - rect.width / 2) / (rect.width / 2), (event.clientY - rect.top - rect.height / 2) / (rect.height / 2));
     return;
   }
-  const previous = petReturnEmotion || eyes.emotion;
-  selectEmotion('happy');
-  petReturnEmotion = previous;
-  const token = temporaryToken;
-  temporaryEmotion = setTimeout(() => { if (token === temporaryToken) selectEmotion(previous); }, 1900);
+  triggerPetJoy(1900);
 });
 
 function updateRange(input) {
@@ -223,6 +258,7 @@ document.addEventListener('keydown', (event) => {
   // Preserve normal keyboard activation when a button is focused.
   if (event.target.closest('button') && [' ', 'Enter'].includes(event.key)) return;
   if (/^[1-8]$/.test(event.key)) selectEmotion(EMOTIONS[Number(event.key) - 1].id);
+  if (event.key.toLowerCase() === 'w') { stage.classList.remove('completion-hidden'); eyes.wake(); }
   if (event.code === 'Space') { event.preventDefault(); eyes.blink(event.shiftKey); }
   const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   if (directions[event.key]) { event.preventDefault(); eyes.look(...directions[event.key]); }

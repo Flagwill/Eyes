@@ -56,12 +56,16 @@ Item {
                         id: eye
                         required property string modelData
                         readonly property real breathe: scene.frame ? scene.frame.breathe : 0
+                        readonly property real closure: modelData === "r" && scene.frame && scene.frame.rightBlink !== undefined
+                            ? scene.frame.rightBlink : scene.blink
                         readonly property var geometry: EyeCore.EyesCore.getEyeGeometry(
-                            scene.pose, modelData, scene.blink, breathe)
+                            scene.pose, modelData, closure, breathe)
                         readonly property real eyeWidth: geometry.width
                         readonly property real eyeHeight: geometry.height
                         readonly property var light: EyeCore.EyesCore.getLight(
                             scene.pose, scene.simulation.lightTime, modelData)
+                        readonly property var material: EyeCore.EyesCore.getMaterialProfile(
+                            scene.pose, modelData)
                         readonly property var fragments: EyeCore.EyesCore.getLightFragments(
                             scene.pose, scene.simulation.flowTime, modelData)
                         function vector(c) { return Qt.vector4d(c[0], c[1], c[2], c[3]); }
@@ -79,7 +83,7 @@ Item {
                             property size surfaceSize: Qt.size(width, height)
                             property point surfaceOrigin: Qt.point(x, y)
                             property vector4d eyeGeometry: Qt.vector4d(
-                                eye.eyeWidth, eye.eyeHeight, eye.geometry.extent, scene.pose.glow)
+                                eye.eyeWidth, eye.eyeHeight, eye.geometry.top, eye.geometry.bottom)
                             property vector4d upper0: eye.vector(eye.geometry.upper[0])
                             property vector4d upper1: eye.vector(eye.geometry.upper[1])
                             property vector4d upper2: eye.vector(eye.geometry.upper[2])
@@ -91,17 +95,20 @@ Item {
                             property vector4d lightGeometry: Qt.vector4d(
                                 eye.light.x, eye.light.y, eye.light.spread, eye.light.height)
                             property vector4d lightDetail: Qt.vector4d(
-                                eye.light.kind, 0, eye.light.strength * (1 - scene.blink * 0.85), 0)
+                                eye.light.kind, 0, eye.light.strength * (1 - eye.closure * 0.85), 0)
                             property vector4d fragmentGeometryA: Qt.vector4d(
                                 eye.fragments[0].x, eye.fragments[0].y,
                                 eye.fragments[0].spread, eye.fragments[0].height)
                             property vector4d fragmentDetailA: Qt.vector4d(
-                                1, 0, eye.fragments[0].strength * (1 - scene.blink * 0.85), 0)
+                                1, 0, eye.fragments[0].strength * (1 - eye.closure * 0.85), 0)
                             property vector4d fragmentGeometryB: Qt.vector4d(
                                 eye.fragments[1].x, eye.fragments[1].y,
                                 eye.fragments[1].spread, eye.fragments[1].height)
                             property vector4d fragmentDetailB: Qt.vector4d(
-                                1, 0, eye.fragments[1].strength * (1 - scene.blink * 0.85), 0)
+                                1, 0, eye.fragments[1].strength * (1 - eye.closure * 0.85), 0)
+                            property vector4d materialDetail: Qt.vector4d(
+                                eye.material.upperShade, eye.material.lowerGlow,
+                                eye.material.warmWash, eye.material.coolWash)
                             fragmentShader: "eye.frag.qsb"
                         }
                     }

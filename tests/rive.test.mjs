@@ -105,6 +105,25 @@ test('Rive eyelids blink, attention changes the near eye, and reduced motion fre
   }finally{current.destroy();}
 });
 
+test('the actual Rive smile lifts the cheeks and stars, then winks on one side',()=>{
+  const current=scene(), sim=new EyeSimulation({random:()=>.5});
+  try {
+    sim.setActivity('complete');
+    for(let i=0;i<100;i++)current.advance(sim,1/60);
+    const art=current.art;
+    assert.ok(art.node('accent-cheek-r').y<22);
+    assert.ok(art.node('accent-star-main').scaleX>1.45);
+    for(let i=0;i<22;i++) {
+      const frame=current.advance(sim,1/60);
+      assert.ok(Math.abs(art.node('r-blink').scaleY-(1-.988*frame.rightBlink))<.001);
+    }
+    assert.ok(art.node('r-blink').scaleY<.2);
+    assert.ok(art.node('l-blink').scaleY>.99);
+    for(let i=0;i<42;i++)current.advance(sim,1/60);
+    assert.ok(art.node('r-blink').scaleY>.99);
+  } finally {current.destroy();}
+});
+
 test('authored eyelids retain a positive opening throughout every motion score',()=>{
   for(const {id}of EMOTIONS)for(let t=0;t<core.getPerformanceDuration(id);t+=.05){
     const pose=core.getPerformancePose(id,t);
@@ -327,5 +346,39 @@ test('real Rive props share the gaze perspective and eye action clock',()=>{
     for(let i=0;i<180;i++)current.advance(sim,1/60);
     assert.ok(current.art.node('prop-yaw').rotation>.13);
     assert.ok(current.art.node('prop-pitch').rotation>.04);
+  }finally{current.destroy();}
+});
+
+test('upgraded internal material layers, new accessories and radiant props exist and animate in Rive',()=>{
+  const current=scene(),sim=new EyeSimulation({random:()=>1});
+  sim.follow=false;
+  try {
+    for(const side of ['l','r']) {
+      for(const layer of ['upper-shade','lower-glow','warm-wash','cool-wash']) {
+        assert.ok(current.art.node(`${side}-${layer}`),`missing Rive material node ${side}-${layer}`);
+      }
+    }
+    sim.setEmotion('happy');
+    for(let i=0;i<120;i++)current.advance(sim,1/60);
+    for(const acc of ['star-micro','cheek-glow-l','cheek-glow-r']) {
+      assert.ok(current.art.node(`accent-${acc}`).scaleX>0,acc);
+    }
+    sim.setEmotion('curious');
+    for(let i=0;i<120;i++)current.advance(sim,1/60);
+    assert.ok(current.art.node('accent-curious-spark').scaleX>0);
+    sim.setEmotion('confused');
+    for(let i=0;i<120;i++)current.advance(sim,1/60);
+    assert.ok(current.art.node('accent-question-small').scaleX>0);
+    sim.setEmotion('sleepy');
+    for(let i=0;i<120;i++)current.advance(sim,1/60);
+    assert.ok(current.art.node('accent-sleep-z-tiny').scaleX>0);
+
+    for(const [id,prop] of [['mcp','mcp-spark'],['running','terminal-cursor'],
+      ['creating','create-spark'],['planning','step-a']]) {
+      sim.setActivity(id);
+      for(let i=0;i<120;i++)current.advance(sim,1/60);
+      assert.ok(current.art.node('accent-prop-'+prop).scaleX>0,prop);
+    }
+    assert.equal(current.machine.reportedEventCount(),0);
   }finally{current.destroy();}
 });

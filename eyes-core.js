@@ -65,11 +65,12 @@ var EyesCore = (function () {
   };
 
   var POSES = {
-    idle: {lh: 134, rh: 134, ly: 1, ry: 1, luc: 8, ruc: 8, llc: -3, rlc: -3},
+    idle: {lh: 135, rh: 135, ly: 1, ry: 1, luc: 13.5, ruc: 13.5, llc: -5.5, rlc: -5.5,
+      lu: 3.4, ru: -3.4, ld: -1.8, rd: 1.8, lu3: -1.4, ru1: -1.4},
     happy: {
-      lw: 154, rw: 154, lh: 32, rh: 32, ly: -6, ry: -6,
-      lx: -109, rx: 109, la: 34, ra: 34,
-      luc: 0, llc: 0, ruc: 0, rlc: 0, happy: 1, glow: 0.8,
+      lw: 162, rw: 162, lh: 32, rh: 32, ly: -6, ry: -6,
+      lx: -105, rx: 105, la: 43, ra: 43,
+      luc: 0, llc: 0, ruc: 0, rlc: 0, happy: 1, glow: 0.85,
       lu: 0, ld: 0, ru: 0, rd: 0,
       lu1: 0, lu3: 0, ld1: 0, ld3: 0,
       ru1: 0, ru3: 0, rd1: 0, rd3: 0,
@@ -77,9 +78,9 @@ var EyesCore = (function () {
       lightSpread: 0.76, lightHeight: 0.5,
     },
     curious: {
-      lx: -109, rx: 109, lw: 144, lh: 106, ly: 4,
-      lu: 3, ld: -1, luc: 3, llc: -2.5,
-      rw: 150, rh: 140, ry: 0, ru: -2.5, rd: 1, ruc: 10.8, rlc: -4.5,
+      lx: -109, rx: 109, lw: 144, lh: 90, ly: 11,
+      lu: 7, ld: -2.2, luc: 1, llc: -4.5,
+      rw: 152, rh: 139, ry: -3, ru: -4.5, rd: 2.2, ruc: 14.5, rlc: -6.5,
       lu1: 0.4, lu3: 0.4, ld1: 0.5, ld3: 0,
       ru1: 0, ru3: 0, rd1: 0.5, rd3: 0.5,
       tilt: 0.013, curious: 1, glow: 0.65, lightX: -0.06, lightY: -0.24,
@@ -87,29 +88,29 @@ var EyesCore = (function () {
       lightHeight: 0.58, lightBias: 0.05,
     },
     thinking: {
-      lw: 150, rw: 150, lh: 64, rh: 82, ly: 19, ry: 11,
-      lu: 4, ld: -1, luc: -9, llc: 1,
-      ru: 2, rd: 0.5, ruc: -5.5, rlc: -1.5,
-      lu1: -1.2, lu3: 2, ld1: -0.5, ld3: -0.5,
-      ru1: -0.4, ru3: 1.2, rd1: 0.3, rd3: 0,
-      gazeX: 18, gazeY: -13, thinking: 1, glow: 0.65,
+      lw: 150, rw: 150, lh: 52, rh: 86, ly: 22, ry: 8,
+      lu: 7.5, ld: -1.2, luc: -11, llc: 3.2,
+      ru: 2.5, rd: 0.6, ruc: -4.8, rlc: -1.8,
+      lu1: -1.5, lu3: 2.8, ld1: -0.6, ld3: -0.6,
+      ru1: -0.5, ru3: 1.4, rd1: 0.3, rd3: 0,
+      gazeX: 20, gazeY: -14, thinking: 1, glow: 0.65,
       lightX: 0.08, lightY: -0.3, lightStrength: 0.14,
       lightSpread: 0.6, lightHeight: 0.48, lightBreath: 0.008,
     },
     focused: {
-      lw: 154, rw: 154, lh: 68, rh: 68, lx: -108, rx: 108, ly: 16, ry: 16,
-      lu: 10, ld: -1, luc: -8, llc: 3,
-      ru: -10, rd: 1, ruc: -8, rlc: 3,
-      lu1: -0.3, lu3: 0.8, ld1: 0, ld3: -0.3,
-      ru1: 0.8, ru3: -0.3, rd1: -0.3, rd3: 0,
+      lw: 154, rw: 154, lh: 66, rh: 66, lx: -108, rx: 108, ly: 16, ry: 16,
+      lu: 11, ld: -1.2, luc: -9, llc: 3.8,
+      ru: -11, rd: 1.2, ruc: -9, rlc: 3.8,
+      lu1: -0.4, lu3: 1.1, ld1: 0, ld3: -0.3,
+      ru1: 1.1, ru3: -0.4, rd1: -0.3, rd3: 0,
       focused: 1, glow: 0.7, lightX: 0, lightY: -0.24,
       lightStrength: 0.13, lightSpread: 0.76,
       lightHeight: 0.38, lightBreath: 0.004,
     },
     surprised: {
-      lh: 158, rh: 158, lw: 150, rw: 150, lx: -119, rx: 119,
-      ly: -2, ry: -2, lu: 0.8, ld: -0.5, luc: 12, llc: -10,
-      ru: -0.8, rd: 0.5, ruc: 12, rlc: -10,
+      lh: 158, rh: 158, lw: 151, rw: 151, lx: -119, rx: 119,
+      ly: -2, ry: -2, lu: 1, ld: -0.6, luc: 12.5, llc: -10.5,
+      ru: -1, rd: 0.6, ruc: 12.5, rlc: -10.5,
       lu1: -1, lu3: -1, ld1: 1, ld3: 1,
       ru1: -1, ru3: -1, rd1: 1, rd3: 1,
       surprised: 1, glow: 0.9,
@@ -117,9 +118,9 @@ var EyesCore = (function () {
       lightSpread: 0.72, lightHeight: 0.64,
     },
     sleepy: {
-      lh: 32, rh: 32, lw: 148, rw: 148, ly: 28, ry: 28,
-      lu: -2, ld: 0.5, luc: -4.5, llc: 1.8,
-      ru: 2, rd: -0.5, ruc: -4.5, rlc: 1.8,
+      lh: 31, rh: 27, lw: 148, rw: 148, ly: 27, ry: 32,
+      lu: -2.4, ld: 0.6, luc: -4.5, llc: 1.8,
+      ru: 2.4, rd: -0.6, ruc: -4.5, rlc: 1.8,
       lu1: 0, lu3: 0, ld1: -0.5, ld3: -0.5,
       ru1: 0, ru3: 0, rd1: -0.5, rd3: -0.5,
       sleepy: 1, glow: 0.2,
@@ -127,9 +128,9 @@ var EyesCore = (function () {
       lightSpread: 0.72, lightHeight: 0.38, lightBreath: 0.008,
     },
     confused: {
-      lw: 144, rw: 144, lh: 112, rh: 66, ly: -3, ry: 19,
-      lu: -8, ld: 1.2, luc: 10, llc: -3,
-      ru: -11, rd: 2, ruc: -6, rlc: 2.8,
+      lw: 144, rw: 144, lh: 120, rh: 54, ly: -5, ry: 24,
+      lu: -9, ld: 1.4, luc: 11, llc: -3.5,
+      ru: -12, rd: 2.2, ruc: -6.5, rlc: 3.2,
       lu1: 1.5, lu3: 1, ld1: 0.5, ld3: 0,
       ru1: -1, ru3: -1, rd1: -0.3, rd3: 0.5,
       tilt: 0.014, confused: 1, glow: 0.45,
@@ -344,8 +345,42 @@ var EyesCore = (function () {
     geometry.lower = Rig.compileSmooth(lower,
       geometry.lowerSlope / 2 - geometry.lowerBend,
       geometry.lowerSlope / 2 + geometry.lowerBend);
+    // Anchor the material to the entire bent band, including the crest
+    // of a smile. The same bounds are baked into each Rive blend pose.
+    geometry.top = Math.min.apply(null, upper);
+    geometry.bottom = Math.max.apply(null, lower);
     geometry.extent = Math.max.apply(null, upper.concat(lower).map(Math.abs)) + 3;
     return geometry;
+  }
+
+  // Deep royal-indigo crown, vibrant orchid heart and radiant lilac lower catch.
+  var SURFACE_STOPS = [
+    [0, '#552cb5'], [.20, '#7238e0'], [.52, '#924bed'],
+    [.82, '#af64ef'], [1, '#c97bf6'],
+  ];
+  // A silky double-band diagonal reflection in eye-local coordinates. Its
+  // direction stays fixed in the material, even as the gaze moves across it.
+  var SHEEN_STOPS = [
+    [0, 0], [.16, 0], [.30, 38], [.46, 36], [.55, 0],
+    [.62, 0], [.67, 22], [.73, 0], [.82, 0], [1, 0],
+  ];
+
+  // Continuous mood-driven internal amethyst material layer intensities.
+  // Shared by Rive baked poses, Canvas fallback, and the GLSL reference.
+  function getMaterialProfile(pose, side) {
+    function clamp01(value) { return Math.max(0, Math.min(1, value)); }
+    var bias = (side === 'l' ? -1 : 1) * (pose.lightBias || 0);
+    return {
+      upperShade: clamp01(0.46 + pose.sleepy * 0.34 + pose.focused * 0.28 +
+        pose.thinking * 0.24 - pose.happy * 0.26 - pose.surprised * 0.18),
+      lowerGlow: clamp01(0.58 + pose.happy * 0.34 + pose.curious * 0.22 +
+        pose.surprised * 0.26 - pose.sleepy * 0.34 - pose.focused * 0.12 + bias * 0.6),
+      warmWash: clamp01(pose.happy * 0.9 + (pose.activitycreating || 0) * 0.45 +
+        (pose.activitycomplete || 0) * 0.9),
+      coolWash: clamp01(pose.curious * 0.65 + pose.surprised * 0.7 +
+        pose.thinking * 0.45 + (pose.activitysearching || 0) * 0.5 +
+        (pose.activityplanning || 0) * 0.4),
+    };
   }
 
   function eyePath(ctx, geometry) {
@@ -465,17 +500,19 @@ var EyesCore = (function () {
     return beat(age, 0, timing[0], timing[1], timing[2]);
   }
 
+  var SMILE_ENTRY = {bend: 12, lift: -10, leftLift: -1, rightLift: -3, spacing: -3};
+
   function entryMotion(emotion) {
     var result = motionPose();
     var cues = ACTIVITY_SCORES[emotion] ? ACTIVITY_SCORES[emotion].entry : {
       idle: {open: 0.04, lift: -1, upperBend: 0.7},
-      happy: {bend: 9, lift: -7, leftLift: -0.6, rightLift: -1.5, spacing: -2},
-      curious: {open: 0.025, asymmetry: 0.035, rightTension: 2.5,
-        leftTension: -0.8, rightLift: -2, leftLift: -1.5, tilt: 0.006},
+      happy: SMILE_ENTRY,
+      curious: {open: 0.035, asymmetry: 0.066, rightTension: 3,
+        leftTension: -1.2, rightLift: -5, leftLift: 1.5, tilt: 0.01},
       thinking: {open: -0.09, upperBend: -2, lowerBend: 0.6,
         leftTension: -1.3, rightTension: -0.4},
       focused: {open: -0.065, upperBend: -1.4, lowerBend: 0.45, lift: 1, spacing: -1.5},
-      surprised: {open: 0.04, upperBend: 2.2, lowerBend: -1.8, lift: -1, spacing: 2},
+      surprised: {open: 0.065, upperBend: 2.2, lowerBend: -1.8, lift: -2, spacing: 4},
       sleepy: {open: -0.13, lift: 2, upperBend: -0.8, lowerBend: 0.35},
       confused: {asymmetry: -0.05, leftTension: 2, rightTension: -2,
         leftLift: -1, rightLift: 2, tilt: -0.009},
@@ -507,25 +544,25 @@ var EyesCore = (function () {
     happy: [
       // A small head tilt as the smile deepens, rocking back the other way on
       // the later lift; roll only reaches the face matrix, never the lids.
-      {bend:6.5, lift:-3.5, spacing:-1.3, tilt:.018},
-      {bend:3.5, leftLift:-1.8, tilt:-.012},
-      {rightLift:-2.5}],
+      {bend:6.5, lift:-6, spacing:-2, tilt:.018},
+      {bend:3.5, leftLift:-5, tilt:-.018},
+      {rightLift:-6, width:.025}],
     curious: [
-      {open:.03, asymmetry:.055, rightTension:2.8, leftTension:-1.5,
-        rightLift:-2.3, tilt:.014},
-      {open:.025, asymmetry:-.025, leftTension:1.7, leftLift:-2},
+      {open:.035, asymmetry:.08, rightTension:3.5, leftTension:-2,
+        rightLift:-4, tilt:.014},
+      {open:.04, asymmetry:-.065, leftTension:3, leftLift:-6},
       {open:-.075, asymmetry:.025, rightTension:-.7, leftTension:-.8,
         upperBend:-1.6, lowerBend:.5, leftSlope:3, rightSlope:-2.2,
         tilt:-.004, spacing:-1.5}],
     thinking: [
       // Pondering cocks the head away from the raised gaze, then back as
       // one side relaxes. Roll reaches the face matrix only.
-      {open:-.105, upperBend:-2.8, lowerBend:.3, leftTension:-1.5,
-        leftLift:1.2, leftSlope:2.2, rightSlope:-.8, tilt:-.011},
-      {open:.065, upperBend:1.5, rightTension:1.8, rightLift:-2.4, tilt:.007},
-      {open:.025, leftLift:-.8, rightLift:-1.4, leftTension:.8, rightTension:1.6, spacing:-.5}],
+      {open:-.16, upperBend:-3.2, lowerBend:.3, leftTension:-2,
+        leftLift:3, leftSlope:4, rightSlope:-1, tilt:-.016},
+      {open:.09, upperBend:2, rightTension:3, rightLift:-5, tilt:.012},
+      {open:.14, leftLift:-4, rightLift:-5, leftTension:2, rightTension:3, spacing:-2}],
     focused: [
-      {open:-.028, upperBend:-.55, lowerBend:.2, spacing:-.6},
+      {open:-.028, upperBend:-1.5, lowerBend:.6, spacing:-2, leftSlope:2, rightSlope:-2},
       {open:.018, upperBend:.25},
       {upperBend:-.65, lowerBend:.15, rightLift:-.4}],
     surprised: [
@@ -536,19 +573,19 @@ var EyesCore = (function () {
     sleepy: [
       {open:-.16, asymmetry:.06, leftLift:1.6, upperBend:-.3, lowerBend:.15},
       {open:-.16, asymmetry:-.06, rightLift:2.1, upperBend:-.3, lowerBend:.15},
-      {open:.08, upperBend:.65, lowerBend:-.25, lift:-.8}],
+      {open:.27, upperBend:2, lowerBend:-.6, lift:-5}],
     confused: [
-      {asymmetry:-.045, leftTension:3, leftLift:-3, leftSlope:-2, rightSlope:-.8, tilt:-.01},
-      {rightTension:-3.2, rightLift:1.1, rightSlope:-2.5},
-      {asymmetry:.055, leftTension:-1.4, rightTension:2.1,
-        leftLift:1.5, rightLift:-2, leftSlope:1.8, rightSlope:4, tilt:.008}],
+      {asymmetry:-.075, leftTension:3.5, leftLift:-5, leftSlope:-3, rightSlope:-1, tilt:-.01},
+      {rightTension:-3.2, rightLift:3, rightSlope:-3},
+      {asymmetry:.14, leftTension:-3, rightTension:4,
+        leftLift:6, rightLift:-7, leftSlope:4, rightSlope:7, tilt:.008}],
   };
 
   // Three readable beats: intention, partner response, resolution. Gaze and
   // props follow these same poses, with held gaps instead of perpetual bobbing.
   ACTIVITY_SCORES = {
-    listening:{entry:{open:.07,lift:-2}, gestures:[{rightLift:-2,rightTension:1.6},
-      {leftLift:-1.5,open:.025},{lift:1,open:-.025}], gaze:[[4,-3],[-3,0],[0,1]], duration:12.8},
+    listening:{entry:{open:.09,lift:-4}, gestures:[{rightLift:-6,rightTension:3,tilt:.014},
+      {leftLift:-4,open:.06,tilt:-.01},{lift:4,open:-.065}], gaze:[[6,-4],[-4,0],[0,3]], duration:12.8},
     planning:{entry:{open:-.06,leftTension:-1.5}, gestures:[{leftSlope:3,leftLift:1,open:-.06},
       {rightLift:-3,rightTension:2},{open:.045,lift:-1}], gaze:[[-5,-2],[6,0],[1,2]], duration:13.6},
     reading:{entry:{lift:1,open:-.04}, gestures:[{leftSlope:1,rightSlope:1},
@@ -558,8 +595,8 @@ var EyesCore = (function () {
       {rightLift:-3,asymmetry:.05,tilt:.009},{open:-.06,upperBend:-1}], gaze:[[-7,1],[25,-1],[8,4]],duration:10.4},
     creating:{entry:{lift:-4,open:.08,spacing:1}, gestures:[{rightLift:-3,upperBend:2,open:.05},
       {leftLift:-2,upperBend:1},{lift:-2,bend:3,spacing:-1}], gaze:[[5,3],[0,5],[-3,-2]],duration:10.8},
-    editing:{entry:{open:-.055,lift:1}, gestures:[{leftLift:1,rightTension:-.8},
-      {rightLift:1,leftSlope:1.5},{open:.065,rightLift:-2}], gaze:[[8,3],[-6,5],[0,-11]],
+    editing:{entry:{open:-.055,lift:1}, gestures:[{leftLift:2,rightTension:-1.6,tilt:.008},
+      {rightLift:3,leftSlope:2.5,tilt:-.009},{open:.12,rightLift:-5}], gaze:[[8,3],[-6,5],[0,-11]],
       timing:[[.7,.3,.4,.5],[1.8,.3,.45,.55],[4,.4,.65,.8]],duration:7.6},
     running:{entry:{open:-.07,spacing:-1}, gestures:[{open:-.035,rightTension:-.8},
       {rightLift:-2,open:.06},{lift:1,open:-.02}], gaze:[[-2,2],[4,-2],[-5,3]],duration:10.5},
@@ -581,8 +618,8 @@ var EyesCore = (function () {
       {leftLift:1,rightLift:1},{open:.06,lift:-2,spacing:1}], gaze:[[0,3],[1,1],[0,-4]],duration:11.5},
     delegating:{entry:{leftLift:-3,open:.04,spacing:2}, gestures:[{leftLift:-2,leftTension:1.5,tilt:-.008},
       {rightLift:-3,rightTension:2,tilt:.008},{spacing:-1,open:-.035}], gaze:[[-6,0],[34,1],[16,3]],duration:12.2},
-    waiting:{entry:{open:.025,lift:-1}, gestures:[{rightLift:-1.2,open:.02},
-      {leftLift:-1},{open:-.025,lift:1}], gaze:[[6,-2],[-5,1],[0,-1.5]],
+    waiting:{entry:{open:.06,lift:-3}, gestures:[{rightLift:-5,asymmetry:.055,tilt:.015},
+      {leftLift:-5,asymmetry:-.055,tilt:-.015},{open:-.055,lift:3}], gaze:[[6,-2],[-5,1],[0,-1.5]],
       timing:[[3,.8,.7,1.4],[9,.8,.6,1.5],[14,1,.5,1.5]],duration:19.5},
     blocked:{entry:{leftTension:1,rightTension:-1,tilt:-.006}, gestures:[{asymmetry:-.035,leftSlope:-2},
       {rightTension:-1,open:-.025},{leftLift:-1.5,rightLift:-1}], gaze:[[-3,0],[3,0],[0,-3]],duration:15.2},
@@ -590,7 +627,7 @@ var EyesCore = (function () {
       {open:.08,lift:-3,spacing:1},{open:-.02,upperBend:-.5}], gaze:[[-7,1],[14,-3],[7,1]],duration:11.2},
     summarizing:{entry:{open:.045,lift:-1}, gestures:[{leftLift:-1,leftSlope:1},
       {rightLift:-1,rightSlope:-1},{spacing:-1.5,lift:1.5}], gaze:[[-9,0],[9,0],[0,-3]],duration:11.8},
-    complete:{entry:{bend:9,lift:-7,spacing:-2},gestures:GESTURES.happy,
+    complete:{entry:clone(SMILE_ENTRY),gestures:GESTURES.happy,
       gaze:[[0,-1],[2,0],[0,0]],duration:13.4,entryTiming:[.18,.18,.9]},
   };
   for (var activity of ACTIVITIES) {
@@ -605,7 +642,7 @@ var EyesCore = (function () {
   // layered sleepy droops are shaped separately in getActingCues.
   var EMOTION_TIMING = {
     happy: [[.9,.38,.65,1.2],[6.2,.45,.35,1.25],[6.35,.45,.35,1.25]],
-    curious: [[1.1,.32,.75,1.35],[1.32,.45,.7,1.4],[5.8,.5,1,1.3]],
+    curious: [[1.1,.32,.75,1.35],[1.64,.38,.7,1.4],[5.8,.5,1,1.3]],
     thinking: [[2.4,.65,.7,1.2],[8.4,.42,.45,1.6],[11.4,.34,.35,.85]],
     focused: [[4.6,.8,.4,1.5],[12.4,.45,.8,.9],[16,.5,.35,.9]],
     surprised: [[3.6,.28,.42,1.45],[5.4,.75,.65,1.25],[10.2,.22,.4,.9]],
@@ -741,8 +778,10 @@ var EyesCore = (function () {
     {shift:[.7,-.5], first:[-9.8,-3,-.012], second:[7.8,2,0], settle:[-1.9,-.7,0]},
     {shift:[-.4,.6], first:[2.7,-5.6,.014], second:[-8.5,1.5,0], settle:[2,-.5,0]},
     {shift:[1,.2], first:[8.5,2.7,0], second:[-9.2,-2.5,-.01], settle:[1.5,-1,0]},
+    {shift:[.3,-.7], first:[-6.4,3.1,-.009], second:[9.4,-3.8,.011], settle:[-2.2,.4,0]},
+    {shift:[-.6,.3], first:[9.6,.8,.012], second:[-4.8,-4.9,-.01], settle:[1.8,-1.4,0]},
   ];
-  var IDLE_GLANCE_ORDER = [0,2,1,3,1,0,3,2];
+  var IDLE_GLANCE_ORDER = [0,2,4,1,3,5,1,0,4,2,5,3];
 
   function getIdleGlance(time) {
     var duration = getPerformanceDuration('idle');
@@ -816,7 +855,7 @@ var EyesCore = (function () {
   // - events: squash/stretch impulses and blinks on a beat onset (`at`
   //   seconds later); beat -1 is a one-off counted from the mood change.
   var MOOD_ACTING = {
-    idle: {blink:[4.5,.16,1], lean:[0,.004,0,0], nod:[0,-.008,0,0]},
+    idle: {blink:[4.5,.16,1], lean:[0,.006,0,0], nod:[0,-.012,0,0]},
     happy: {blink:[5.2,.22,1], lean:[.01,.008,0,0], nod:[-.03,-.02,0,0],
       events:[{beat:0, pop:-.6}, {beat:0, at:.3, pop:-.4}, {beat:1, pop:-.45}]},
     curious: {blink:[5.4,.1,1], lean:[.01,.014,.006,.01], nod:[0,-.012,0,.015],
@@ -848,8 +887,29 @@ var EyesCore = (function () {
     return MOOD_ACTING[id] ? id : getActivity(id).base;
   }
 
-  // Other activities show their prop gestures, so they keep only the base
-  // mood's blink habit and a softer arrival, like their softer pop.
+  // A few task gestures have a matching head movement. Reading stays
+  // level so the line sweep belongs to the eyes alone.
+  var TASK_POSTURE = {
+    listening: [[.012,-.022],[.006,0],[0,.046]],
+    planning: [[-.006,-.018],[.008,.006],[.010,-.022]],
+    searching: [[.014,.015],[.014,.015],[-.005,-.025]],
+    creating: [[.011,-.016],[.006,.008],[.012,-.024]],
+    editing: [[.006,.02],[.009,.03],[-.01,-.04]],
+    running: [[.008,.024],[.005,.012],[-.006,-.022]],
+    mcp: [[.008,.012],[.008,.012],[-.010,-.020]],
+    tool: [[.006,.018],[.008,.024],[.004,.032]],
+    skill: [[.010,-.016],[.005,.018],[-.006,-.026]],
+    testing: [[.004,0],[.004,0],[.008,.045]],
+    debugging: [[.016,.025],[.008,0],[-.01,-.035]],
+    reviewing: [[.005,.010],[.005,.010],[.008,.034]],
+    saving: [[.008,.04],[0,.01],[-.006,-.025]],
+    delegating: [[.008,-.010],[.010,.008],[-.004,.018]],
+    waiting: [[.012,-.02],[.008,-.01],[-.006,.024]],
+    blocked: [[-.008,.016],[-.006,.012],[.010,-.028]],
+    retrying: [[-.01,.045],[.014,-.035],[.005,.01]],
+    summarizing: [[.004,.010],[.004,.010],[.010,.032]],
+  };
+
   function getBodyActing(emotion, time, age, cues) {
     var own = MOOD_ACTING[emotion], acting = own || MOOD_ACTING[getMood(emotion)];
     var share = own ? 1 : ACTIVITY_BODY_SHARE, entry = entryEnvelope(emotion, age);
@@ -863,6 +923,14 @@ var EyesCore = (function () {
     }
     result.lean *= share;
     result.nod *= share;
+    var posture = TASK_POSTURE[emotion];
+    if (posture) {
+      cues = cues || getActingCues(emotion, time);
+      for (var j = 0; j < 3; j++) {
+        result.lean += posture[j][0] * cues[j];
+        result.nod += posture[j][1] * cues[j];
+      }
+    }
     return result;
   }
 
@@ -1028,6 +1096,7 @@ var EyesCore = (function () {
     this.interest = new Spring(1, 60, 15.5);
     this.noticeAt = -10;
     this.nextBlink = 2.5;
+    this.wink = new Spring(0, 440, 37);
     this.wakeState = 'idle';
     this.wakeClock = 0;
     this.wakeWarm = 0;
@@ -1066,6 +1135,8 @@ var EyesCore = (function () {
     this.saccadeAnchor = { x: 0, y: 0 };
     this.saccadeArmed = true;
     this.pointerRest = { x: 0, y: 0, at: 0 };
+    this.pointerLast = null;
+    this.pointerSpeed = 0;
     this.wasPointing = false;
     this.width = 1;
     this.height = 1;
@@ -1128,6 +1199,7 @@ var EyesCore = (function () {
     this.wakeWaitAt = this.elapsed;
     this.wakeRefocused = false;
     this.blinkStart = -10;
+    this.wink.value = this.wink.velocity = 0;
     this.nextBlink = this.flowTime + WAKE.end + 2.5;
     // The first look goes to the cursor, however long it rested while hidden.
     this.pointerRest.at = this.elapsed;
@@ -1232,11 +1304,31 @@ var EyesCore = (function () {
     }
     this.actingClock = performanceTime;
     var mood = getMood(this.emotion);
+    // Leave a gap between the giggle and the answering wink. Reserve
+    // this beat for one lid, even when a spontaneous blink falls due.
+    var joyTime = this.emotion === 'happy' || this.emotion === 'complete'
+      ? performanceTime % getPerformanceDuration(this.emotion) : -1;
+    var wink = this.wink.step(alive && !waking
+      ? beat(joyTime, 1.78, .13, .18, .34) * Math.min(1, energy * 1.35) : 0, dt);
+    if (joyTime > 1.2 && joyTime < 2.85 && energy > 0) canBlink = false;
     if (canBlink && naturalTime > this.nextBlink) {
       this.blink(this.random() < MOOD_ACTING[mood].blink[1]);
     }
     var directed = t < this.gaze.until;
     var pointing = this.follow && (this.pointer.active || t < (this.pointer.until || 0));
+    if (alive && pointing && dt > 0) {
+      if (this.pointerLast) {
+        var pointerMove = Math.hypot(this.pointer.x - this.pointerLast.x,
+          this.pointer.y - this.pointerLast.y);
+        var instSpeed = Math.min(180, pointerMove / dt);
+        this.pointerSpeed = this.pointerSpeed * Math.exp(-dt * 4) +
+          instSpeed * (1 - Math.exp(-dt * 8));
+      }
+      this.pointerLast = { x: this.pointer.x, y: this.pointer.y };
+    } else {
+      this.pointerSpeed = 0;
+      if (!pointing) this.pointerLast = null;
+    }
     // A cursor that moves again after resting is noticed with a small perk,
     // and with a widened look if the eyes had already gone back to work.
     if (pointing) {
@@ -1344,6 +1436,9 @@ var EyesCore = (function () {
         target[eyeSide + shape] += (wide[eyeSide + shape] - target[eyeSide + shape]) * inhale;
       }
     }
+    if (alive && wink > 0.001) {
+      target.tilt += wink * 0.011;
+    }
 
     target.tilt = Math.max(-0.029, Math.min(0.029, target.tilt));
     target.lr = Math.max(-0.024, Math.min(0.024, target.lr));
@@ -1355,7 +1450,10 @@ var EyesCore = (function () {
       var attentionPosition = key === 'gazeX' || key === 'gazeY';
       var lightParameter = key.indexOf('light') === 0;
       var orientation = key === 'tilt' || key === 'lr' || key === 'rr';
-      spring.stiffness = attentionPosition ? 280 : orientation ? 105 : lightParameter ? 125 : 170;
+      var leftLidLead = key === 'lh' || key === 'ly';
+      var rightLidLead = key === 'rh' || key === 'ry';
+      spring.stiffness = attentionPosition ? 280 : orientation ? 105 : lightParameter ? 125
+        : !reduce && rightLidLead ? 178 : 170;
       // Gaze is slightly underdamped (about 1.5% overshoot): eye darts land
       // and settle instead of easing in, without visible wobble.
       spring.damping = reduce ? 34 : attentionPosition ? 27
@@ -1385,8 +1483,10 @@ var EyesCore = (function () {
     var faceYaw = this.face.yaw.step(faceTarget.yaw, dt);
     var facePitch = this.face.pitch.step(Math.max(-0.28, Math.min(0.28,
       faceTarget.pitch + body.nod * energy + WAKE.droopNod * wake.droop)), dt);
+    var speedLean = alive && pointing ? Math.min(0.007, this.pointerSpeed * 0.00018) : 0;
+    var winkLean = alive ? wink * 0.005 : 0;
     var faceLean = this.face.lean.step(Math.max(-LEAN_LIMIT, Math.min(LEAN_LIMIT,
-      body.lean * energy + WAKE.breath * wake.lean)), dt);
+      (body.lean + speedLean + winkLean) * energy + WAKE.breath * wake.lean)), dt);
     if (!reduce) this.lightTime += dt;
     var pop = this.pop.step(0, dt);
     var bounce = reduce ? 0 : Math.max(-0.03, Math.min(0.03, pop * (0.3 + energy)));
@@ -1442,7 +1542,11 @@ var EyesCore = (function () {
     riveInputs.flowphase = (naturalTime % 14) / 14 * 100;
     var blinking = Math.max(wake.closed,
       blinkAmount((t - this.blinkStart) / this.blinkDuration, this.doubleBlink));
+    riveInputs.lidbase = 100;
     riveInputs.blink = 100 * blinking;
+    // A manual blink always closes both eyes, including mid-wink.
+    var rightBlink = blinking + (1 - blinking) * Math.max(0, Math.min(.88, wink));
+    riveInputs.rightblink = 100 * rightBlink;
     riveInputs.lookx = Math.max(-1, Math.min(1, (values.gazeX - this.target.gazeX) / 40));
     riveInputs.looky = Math.max(-1, Math.min(1, (values.gazeY - this.target.gazeY) / 28));
     riveInputs.lightx = Math.max(-1, Math.min(1, (values.lightGazeX - this.target.gazeX) / 40));
@@ -1458,6 +1562,7 @@ var EyesCore = (function () {
         matrix: getFaceMatrix(faceYaw, facePitch, values.tilt, 1 + faceLean)},
       riveInputs: riveInputs,
       blink: blinking,
+      rightBlink: rightBlink,
       accents: wake.accents,
       breathe: alive ? (Math.sin(naturalTime * 1.15) * 0.0035 +
         Math.sin(naturalTime * 1.93) * 0.0008) * energy : 0,
@@ -1519,6 +1624,12 @@ var EyesCore = (function () {
   var BROW_RIGHT = BROW_LEFT.map(function(command) {
     return command.map(function(value,index) { return index%2===1 ? -value : value; });
   });
+  var BROW_HIGHLIGHT_LEFT = [polygon([[45,-8.4],[-44,-2.6],[-44,-0.8],[45,-6.2]])];
+  var BROW_HIGHLIGHT_RIGHT = BROW_HIGHLIGHT_LEFT.map(function(path) {
+    return path.map(function(command) {
+      return command.map(function(value,index) { return index%2===1 ? -value : value; });
+    });
+  });
   var STAR_PATH = [['M',0,-12],['C',1.8,-3.2,3.2,-1.8,12,0],
     ['C',3.2,1.8,1.8,3.2,0,12],['C',-1.8,3.2,-3.2,1.8,-12,0],
     ['C',-3.2,-1.8,-1.8,-3.2,0,-12],['Z']];
@@ -1529,18 +1640,40 @@ var EyesCore = (function () {
     ['C',-2.7,15.8,-2.7,10.2,1,10.2],['Z']];
   var Z_PATH = [['M',-6,-9],['L',6,-9],['L',6,-6],['L',-2,6],
     ['L',6,6],['L',6,9],['L',-6,9],['L',-6,6],['L',2,-6],['L',-6,-6],['Z']];
+  var CHEEK_PATHS = [-12,0,12].map(function(x) {
+    var h = x === 0 ? 8 : 6;
+    return polygon([[x+1,-h],[x+7,-h],[x-1,h],[x-7,h]]);
+  });
+  var CHEEK_GLOW_PATH = [polygon([[-20,-4],[-12,-9],[12,-9],[20,-4],[20,4],[12,9],[-12,9],[-20,4]])];
+  var ALERT_LEFT_PATHS = [
+    polygon([[-5,-16],[0,-19],[9,-6],[4,-3]]),
+    polygon([[-14,-1],[-12,-5],[4,0],[2,4]]),
+    polygon([[-11,9],[-11,5],[2,8],[2,12]]),
+  ];
+  var ALERT_RIGHT_PATHS = ALERT_LEFT_PATHS.map(function(path) {
+    return path.map(function(command) {
+      return command.map(function(value,index) { return index%2===1 ? -value : value; });
+    });
+  });
   var ACCENT_DESIGNS = [
-    {id:'brow-l', color:'#bca3d8', paths:[BROW_LEFT]},
-    {id:'brow-r', color:'#bca3d8', paths:[BROW_RIGHT]},
-    {id:'question', paths:[QUESTION_HOOK,QUESTION_DOT]},
-    {id:'star-main', paths:[STAR_PATH]},
-    {id:'star-small', paths:[STAR_PATH]},
-    {id:'alert-l', paths:[[['M',-2,-13],['L',1,-16],['L',12,-5],['L',9,-2],['Z']],
-      [['M',-9,6],['L',-8,2],['L',6,6],['L',5,10],['Z']]]},
-    {id:'alert-r', paths:[[['M',2,-13],['L',-1,-16],['L',-12,-5],['L',-9,-2],['Z']],
-      [['M',9,6],['L',8,2],['L',-6,6],['L',-5,10],['Z']]]},
-    {id:'sleep-z', paths:[Z_PATH]},
-    {id:'sleep-z-small', paths:[Z_PATH]},
+    {id:'brow-l', color:'#905bdd', colorTop:'#b485fa', colorBottom:'#7640d1', depth:1.8, paths:[BROW_LEFT], highlight:BROW_HIGHLIGHT_LEFT},
+    {id:'brow-r', color:'#905bdd', colorTop:'#b485fa', colorBottom:'#7640d1', depth:1.8, paths:[BROW_RIGHT], highlight:BROW_HIGHLIGHT_RIGHT},
+    {id:'question', color:'#8951e2', colorTop:'#a470f7', colorBottom:'#733dca', paths:[QUESTION_HOOK,QUESTION_DOT]},
+    {id:'question-small', color:'#b280ee', paths:[QUESTION_HOOK,QUESTION_DOT]},
+    {id:'star-main', color:'#9750ee', colorTop:'#c78eff', colorBottom:'#813ee2', paths:[STAR_PATH]},
+    {id:'star-small', color:'#9856ef', colorTop:'#c387ff', colorBottom:'#8143df', paths:[STAR_PATH]},
+    {id:'star-satellite', color:'#e581cf', colorTop:'#ffb3ec', colorBottom:'#d768be', paths:[STAR_PATH]},
+    {id:'star-micro', color:'#f28dd8', paths:[STAR_PATH]},
+    {id:'curious-spark', color:'#b882ff', paths:[STAR_PATH]},
+    {id:'cheek-glow-l', color:'#ff8cc8', paths:CHEEK_GLOW_PATH},
+    {id:'cheek-glow-r', color:'#ff8cc8', paths:CHEEK_GLOW_PATH},
+    {id:'cheek-l', color:'#ec74ae', paths:CHEEK_PATHS},
+    {id:'cheek-r', color:'#ec74ae', paths:CHEEK_PATHS},
+    {id:'alert-l', color:'#9c60f2', paths:ALERT_LEFT_PATHS},
+    {id:'alert-r', color:'#9c60f2', paths:ALERT_RIGHT_PATHS},
+    {id:'sleep-z', color:'#9e69e8', paths:[Z_PATH]},
+    {id:'sleep-z-small', color:'#b586f0', paths:[Z_PATH]},
+    {id:'sleep-z-tiny', color:'#c8a6f0', paths:[Z_PATH]},
   ];
 
   function polygon(points) {
@@ -1558,23 +1691,29 @@ var EyesCore = (function () {
   var PAGE_BODY = [polygon([[-15,-20],[6,-20],[15,-11],[15,20],[-15,20]])];
   var PROP_DESIGNS = [
     {id:'steps', paths:[bar(-16,9,9,4),bar(-4,1,9,4),bar(8,-7,9,4)]},
+    {id:'step-a', paths:[bar(-16,9,9,2)], accent:true},
+    {id:'step-b', paths:[bar(-4,1,9,2)], accent:true},
+    {id:'step-c', paths:[bar(8,-7,9,2)], accent:true},
     {id:'page', paths:PAGE.concat(LINES), body:PAGE_BODY},
     {id:'search', paths:MAGNIFIER},
     {id:'new-page', paths:PAGE.concat([bar(-8,-1,16,3),bar(-1.5,-7.5,3,16)]),body:PAGE_BODY},
+    {id:'create-spark', paths:[STAR_PATH], accent:true},
     {id:'writing-page', paths:PAGE,body:PAGE_BODY},
-    {id:'ink-a', paths:[bar(-8,-1,15,2.3)]},
-    {id:'ink-b', paths:[bar(-8,6,11,2.3)]},
+    {id:'ink-a', paths:[bar(-8,-1,15,2.3)], accent:true},
+    {id:'ink-b', paths:[bar(-8,6,11,2.3)], accent:true},
     {id:'pencil', paths:[polygon([[-2,11],[0,3],[17,-16],[22,-11],[5,8]]),
       polygon([[18,-18],[21,-21],[26,-16],[23,-13]])]},
     {id:'terminal', paths:[bar(-23,-17,46,3),bar(-23,-14,3,31),bar(20,-14,3,31),bar(-23,14,46,3),
       bar(-23,-9,46,2),bar(-17,-13,2,2),bar(-12,-13,2,2),
       polygon([[-14,-4],[-5,2],[-14,9],[-16,6],[-10,2],[-16,-1]])],
       body:[bar(-22,-16,44,32)]},
-    {id:'terminal-a',paths:[bar(-1,-3,15,2)]},
-    {id:'terminal-b',paths:[bar(-1,4,10,2)]},
+    {id:'terminal-a',paths:[bar(-1,-3,15,2)], accent:true},
+    {id:'terminal-b',paths:[bar(-1,4,10,2)], accent:true},
+    {id:'terminal-cursor',paths:[bar(-1,9,6,2.2)], accent:true},
     {id:'link', paths:[polygon([[-22,-2],[0,-2],[0,4],[22,4],[22,7],[-3,7],[-3,1],[-22,1]])]},
     {id:'plug-l',paths:[bar(-6,-8,12,16),bar(6,-4,5,3),bar(6,2,5,3)],body:[bar(-6,-8,12,16)]},
     {id:'plug-r',paths:[bar(-6,-8,12,16),bar(-11,-4,5,3),bar(-11,2,5,3)],body:[bar(-6,-8,12,16)]},
+    {id:'mcp-spark', paths:[STAR_PATH], accent:true},
     {id:'wrench', paths:[polygon([[4,-19],[13,-20],[10,-12],[14,-8],[22,-10],[21,-1],[13,4],
       [7,2],[-9,20],[-17,12],[1,-4],[-1,-10]])]},
     {id:'handbook', paths:[polygon([[-22,-15],[-4,-12],[0,-8],[4,-12],[22,-15],[22,16],[4,19],[0,16],
@@ -1583,11 +1722,11 @@ var EyesCore = (function () {
       body:[polygon([[-22,-15],[0,-8],[22,-15],[22,16],[0,20],[-22,16]])]},
     {id:'turn-page',paths:[polygon([[0,-8],[17,-12],[17,13],[0,17]])],body:[polygon([[0,-8],[17,-12],[17,13],[0,17]])]},
     {id:'check', paths:[bar(-17,-17,34,3),bar(-17,-14,3,31),bar(14,-14,3,31),bar(-17,14,34,3)],body:[bar(-16,-16,32,32)]},
-    {id:'tick', paths:[CHECK]},
+    {id:'tick', paths:[CHECK], accent:true},
     {id:'inspect', paths:MAGNIFIER.concat([bar(-6,-8,3,9),bar(-6,3,3,3)])},
     {id:'review', paths:PAGE.concat([CHECK]),body:PAGE_BODY},
     {id:'save', paths:[polygon([[-21,4],[-17,4],[-17,15],[17,15],[17,4],[21,4],[21,19],[-21,19]])]},
-    {id:'save-arrow',paths:[polygon([[-2,-18],[2,-18],[2,0],[9,-6],[12,-3],[0,9],[-12,-3],[-9,-6],[-2,0]])]},
+    {id:'save-arrow',paths:[polygon([[-2,-18],[2,-18],[2,0],[9,-6],[12,-3],[0,9],[-12,-3],[-9,-6],[-2,0]])], accent:true},
     {id:'branch', paths:[bar(-4,-19,8,8),bar(-21,11,8,8),bar(13,11,8,8),bar(-1.5,-11,3,9),
       bar(-18.5,-2,37,3),bar(-18.5,1,3,10),bar(15.5,1,3,10)]},
     {id:'pause', paths:[bar(-11,-13,7,26),bar(4,-13,7,26)]},
@@ -1598,8 +1737,9 @@ var EyesCore = (function () {
     {id:'summary', paths:PAGE.concat([bar(-8,-7,16,3),bar(-8,0,12,3),bar(-8,7,8,3)]),body:PAGE_BODY},
   ];
   ACCENT_DESIGNS = ACCENT_DESIGNS.concat(PROP_DESIGNS.map(function(design) {
-    return {id:'prop-'+design.id,color:'#cfb5e8',paths:design.paths,body:design.body,
-      prop:true,depth:design.id.indexOf('ink-')===0 || /terminal-[ab]|tick/.test(design.id) ? 0 : 3.2};
+    return {id:'prop-'+design.id,color:'#ceb0f2',paths:design.paths,body:design.body,
+      prop:true,accent:Boolean(design.accent),
+      depth:design.accent || design.id.indexOf('ink-')===0 || /terminal-[ab]|tick/.test(design.id) ? 0 : 3.2};
   }));
   var ACTIVITY_PROPS = {planning:'steps',reading:'page',searching:'search',creating:'new-page',
     editing:'pencil',running:'terminal',mcp:'link',tool:'wrench',skill:'handbook',testing:'check',
@@ -1651,17 +1791,42 @@ var EyesCore = (function () {
         pose[side+'y']+ceiling-22,focused*.78+confused*.72,
         eye.width*span/100,1,rotation);
     }
-    put('question',214,-100+confused*27,curious*.66+confused*.8,
-      .9+confused*.18,.9+confused*.18,-confused*.08);
-    // The stars respond to the same lifted smile as the lids, with no extra
-    // clock or perpetual twinkling. Paused/reduced motion keeps the held cue.
-    var joyLift=Math.max(-8,Math.min(8,((pose.ly+pose.ry)/2+6)*.55));
-    put('star-main',211,-65+joyLift,happy*.78,1,1);
-    put('star-small',-210,-34+joyLift*.6,happy*.58,.62,.62);
-    put('alert-l',-217,-94,surprised*.7);
-    put('alert-r',217,-94,surprised*.7);
-    put('sleep-z',207,-27,pose.sleepy*.65,1,1);
-    put('sleep-z-small',229,-52,pose.sleepy*.44,.65,.65);
+    // Accessories borrow the signed travel of their own lid. The two
+    // sides can answer one another without a separate animation clock.
+    var query=curious*(-4-pose.ry)+confused*(24-pose.ry);
+    var size=.9+confused*.18+query*.018;
+    put('question',214+query*.45,-100+confused*27-query,curious*.8+confused*.84,
+      size,size,-confused*.08+query*.024);
+    put('question-small',244+query*.3,-62+confused*18-query*.7,confused*.62,
+      .62+confused*.05,.62+confused*.05,.16-confused*.06+query*.02);
+    var joy=happy*(pose.la-43);
+    var liftL=happy*(-6-pose.ly), liftR=happy*(-6-pose.ry);
+    var sparkle=1.36+joy*.04;
+    put('star-main',211+joy*.55,-65-liftR,happy*.84,sparkle,sparkle,joy*.025);
+    put('star-small',-210-joy*.5,-34-liftL,happy*.74,.87+liftL*.03,.87+liftL*.03,-joy*.03);
+    put('star-satellite',190+joy,-89-liftR*.5,happy*.78,.62,.62,-joy*.02);
+    var microScale=.48+Math.max(0,-pose.tilt)*14+liftL*.015;
+    put('star-micro',-192-joy*.6,-74-liftL*.8+pose.tilt*180,happy*.72,
+      microScale,microScale,.25+pose.tilt*3.5);
+    var curiousLift=Math.max(0,pose.rh-139);
+    put('curious-spark',-198,-62-(pose.lh-90)*.35,curious*.78,
+      .58+curiousLift*.015,.58+curiousLift*.015,pose.tilt*4);
+    put('cheek-glow-l',-152,24-liftL*.65,happy*.22,1.1+joy*.02,1+joy*.025);
+    put('cheek-glow-r',152,24-liftR*.65,happy*.22,1.1+joy*.02,1+joy*.025);
+    put('cheek-l',-152,24-liftL*.65,happy*.74,1+joy*.012,1+joy*.025);
+    put('cheek-r',152,24-liftR*.65,happy*.74,1+joy*.012,1+joy*.025);
+    var shock=surprised*((pose.lh+pose.rh)/2-158);
+    for (var sign of [-1,1]) {
+      var burst=1.24+shock*.035;
+      put(sign<0?'alert-l':'alert-r',sign*(217+shock*.75),-94-shock,
+        surprised*.83,burst,burst,sign*shock*.014);
+    }
+    var sigh=pose.sleepy*(31-pose.lh), drift=pose.sleepy*(27-pose.rh);
+    var wakeLift=Math.max(0,(pose.lh-31)*.08);
+    put('sleep-z',207+sigh,-27-sigh*2,pose.sleepy*.78,1.12,1.12,-sigh*.04);
+    put('sleep-z-small',229+drift,-52-drift*2.6,pose.sleepy*.6,.8,.8,drift*.05);
+    put('sleep-z-tiny',246+drift*1.1,-74-drift*3,Math.max(0,pose.sleepy*(.46-wakeLift)),
+      .56,.56,-.08-drift*.05);
     var a=pose.propA, b=pose.propB, c=pose.propC;
     for (var design of PROP_DESIGNS) put('prop-'+design.id,0,104,0);
     function prop(name,weight,x,y,scale,rotation,alpha,sx) {
@@ -1674,24 +1839,35 @@ var EyesCore = (function () {
       var layout=PROP_LAYOUTS[name], x=layout[0],y=layout[1],scale=layout[2],angle=layout[3];
       // These are operations on an object: inspect, write, connect and put away.
       // Their cues are the eye gestures themselves, never a second timeline.
-      if (name==='search'||name==='inspect') { x-=a*5; y-=a*12-b*3; angle+=a*.12-b*.09; }
+      if (name==='search'||name==='inspect') { x-=a*5; y-=a*12-b*3; angle+=a*.12-b*.09; scale*=(1+a*.10); }
       else if (name==='pencil') { x+=a*12-b*9; y+=a*3+b*7-c*9; angle+=a*.2-b*.15; }
       else if (name==='new-page') { y-=a*7+c*3; angle-=a*.1; }
       else if (name==='wrench') { angle+=a*.22-b*.18; y+=a*2-b*2; }
       else if (name==='handbook') { angle+=a*.05-b*.04; }
-      else if (name==='save') { y+=a*3; }
+      else if (name==='save') { y+=a*3.5-c*2; }
+      else if (name==='retry') { angle-=a*.55-b*.25; y+=(a+b)*1.5-c*2; }
+      else if (name==='pause') { scale*=1+a*.06-b*.04; y+=(a+b)*1.2-c*1.5; }
+      else if (name==='blocked') { angle+=a*.08-b*.08; y+=(a+b)*1.2-c*2; }
       else { y+=(a+b)*1.5-c*2; angle+=a*.025-b*.025; }
       prop(name,weight,x,y,scale,angle);
-      if (activity.id==='editing') {
+      if (activity.id==='planning') {
+        prop('step-a',weight,x,y,scale,angle,.18+a*.65);
+        prop('step-b',weight,x,y,scale,angle,.18+b*.65);
+        prop('step-c',weight,x,y,scale,angle,.18+c*.65);
+      } else if (activity.id==='creating') {
+        prop('create-spark',weight,106+a*4,74-a*10-c*4,.48+a*.35+c*.2,a*.35,.35+a*.35+c*.25);
+      } else if (activity.id==='editing') {
         prop('writing-page',weight,96,105,1.35,.03);
         prop('ink-a',weight,96,105,1.35,.03,.18+a*.65);
         prop('ink-b',weight,96,105,1.35,.03,.16+b*.65);
       } else if (activity.id==='running') {
         prop('terminal-a',weight,x,y,scale,angle,.22+a*.6);
         prop('terminal-b',weight,x,y,scale,angle,.18+b*.65);
+        prop('terminal-cursor',weight,x+a*9+b*6,y,scale,angle,.28+Math.abs(a-b)*.25+c*.45);
       } else if (activity.id==='mcp') {
         prop('plug-l',weight,-34+a*13,100,1.3,-.06+a*.06);
         prop('plug-r',weight,34-b*13,106,1.3,.06-b*.06);
+        prop('mcp-spark',weight,0,103,.45+(a+b)*.45,(a-b)*.4,Math.min(.85,(a+b)*.48+c*.4));
         states['prop-link'].opacity*=.38+(a+b)*.42;
       } else if (activity.id==='skill') {
         prop('turn-page',weight,0,103,1.4,-.03+a*.08,.55,1-a*.7+b*.12);
@@ -1733,20 +1909,34 @@ var EyesCore = (function () {
       ctx.scale(state.scaleX,state.scaleY);
       if (design.depth) {
         ctx.save();ctx.translate(design.depth,design.depth*1.25);
-        ctx.fillStyle='#654781';trace(design.body || design.paths);ctx.restore();
+        ctx.fillStyle=design.prop?'#4f2e7a':'#5e3892';trace(design.body || design.paths);ctx.restore();
       }
       if (design.body) {
-        ctx.save();ctx.globalAlpha*=.6;
+        ctx.save();ctx.globalAlpha*=.62;
         var surface=ctx.createLinearGradient(-24,-24,24,24);
-        surface.addColorStop(0,'#b18bd2');surface.addColorStop(1,'#825ca9');
+        surface.addColorStop(0,'#a173d9');surface.addColorStop(1,'#7046ab');
         ctx.fillStyle=surface;trace(design.body);ctx.restore();
       }
-      if (design.prop) {
+      if (design.accent) {
+        var accentFill=ctx.createLinearGradient(0,-16,0,16);
+        accentFill.addColorStop(0,'#ffb5ec');accentFill.addColorStop(1,'#d174ff');
+        ctx.fillStyle=accentFill;
+      } else if (design.prop) {
         var bevel=ctx.createLinearGradient(0,-22,0,22);
-        bevel.addColorStop(0,'#dfc8f1');bevel.addColorStop(1,design.color);
+        bevel.addColorStop(0,'#f0e2ff');bevel.addColorStop(1,design.color);
         ctx.fillStyle=bevel;
+      } else if (design.colorTop && design.colorBottom) {
+        var tone=ctx.createLinearGradient(0,-14,0,14);
+        tone.addColorStop(0,design.colorTop);tone.addColorStop(1,design.colorBottom);
+        ctx.fillStyle=tone;
       }
       trace(design.paths);
+      if (design.highlight) {
+        ctx.save();ctx.globalAlpha*=.38;
+        ctx.fillStyle='#eedcff';
+        trace(design.highlight);
+        ctx.restore();
+      }
       ctx.restore();
     }
     ctx.restore();
@@ -1757,8 +1947,6 @@ var EyesCore = (function () {
     if (!frame) return;
     applyFaceProjection(ctx.canvas, this);
     var pose = frame.pose;
-    var blink = frame.blink;
-    var t = this.elapsed;
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
@@ -1772,21 +1960,66 @@ var EyesCore = (function () {
     var sides = ['l', 'r'];
     for (var i = 0; i < sides.length; i++) {
       var side = sides[i];
+      var blink = side === 'r' ? frame.rightBlink : frame.blink;
       var geometry = getEyeGeometry(pose, side, blink, breathe);
-      var width = geometry.width;
-      var height = geometry.height;
       ctx.save();
       ctx.translate(pose[side + 'x'], pose[side + 'y'] + geometry.offsetY);
       ctx.rotate(pose[side + 'r']);
       eyePath(ctx, geometry);
-      var surface = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
-      surface.addColorStop(0, '#9c69de');
-      surface.addColorStop(0.55, '#8e52d5');
-      surface.addColorStop(1, '#7d45c4');
+      var surface = ctx.createLinearGradient(0, geometry.top, 0, geometry.bottom);
+      for (var stop of SURFACE_STOPS) surface.addColorStop(stop[0], stop[1]);
       ctx.fillStyle = surface;
       ctx.fill();
       ctx.save();
       ctx.clip();
+      var material = getMaterialProfile(pose, side);
+      if (material.coolWash > 0.002) {
+        ctx.save();
+        ctx.globalAlpha *= material.coolWash * 0.14;
+        var cool = ctx.createLinearGradient(0, geometry.top, 0, geometry.bottom);
+        cool.addColorStop(0, '#6a4df5'); cool.addColorStop(1, '#a97bff');
+        ctx.fillStyle = cool;
+        ctx.fillRect(-geometry.width * 0.6, geometry.top, geometry.width * 1.2, geometry.bottom - geometry.top);
+        ctx.restore();
+      }
+      if (material.warmWash > 0.002) {
+        ctx.save();
+        ctx.globalAlpha *= material.warmWash * 0.14;
+        var warm = ctx.createLinearGradient(0, geometry.top, 0, geometry.bottom);
+        warm.addColorStop(0, '#c06ff4'); warm.addColorStop(1, '#f499dd');
+        ctx.fillStyle = warm;
+        ctx.fillRect(-geometry.width * 0.6, geometry.top, geometry.width * 1.2, geometry.bottom - geometry.top);
+        ctx.restore();
+      }
+      if (material.lowerGlow > 0.002) {
+        var glowCenter = Rig.surfacePoint(geometry, 0, 0.34);
+        var glowRx = geometry.width * 0.56, glowRy = Math.max(8, (geometry.bottom - geometry.top) * 0.44);
+        ctx.save();
+        ctx.translate(glowCenter.x, glowCenter.y);
+        ctx.scale(1, glowRy / glowRx);
+        var bounceGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, glowRx);
+        bounceGlow.addColorStop(0, 'rgba(235,176,255,' + (0.20 * material.lowerGlow) + ')');
+        bounceGlow.addColorStop(0.52, 'rgba(218,148,255,' + (0.09 * material.lowerGlow) + ')');
+        bounceGlow.addColorStop(1, 'rgba(210,136,255,0)');
+        ctx.fillStyle = bounceGlow;
+        ctx.fillRect(-glowRx, -glowRx, glowRx * 2, glowRx * 2);
+        ctx.restore();
+      }
+      if (material.upperShade > 0.002) {
+        var shadeHeight = Math.max(4, (geometry.bottom - geometry.top) * 0.44);
+        var shade = ctx.createLinearGradient(0, geometry.top, 0, geometry.top + shadeHeight);
+        shade.addColorStop(0, 'rgba(46,19,108,' + (0.28 * material.upperShade) + ')');
+        shade.addColorStop(1, 'rgba(46,19,108,0)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(-geometry.width * 0.6, geometry.top, geometry.width * 1.2, shadeHeight);
+      }
+      ctx.save();
+      ctx.scale(geometry.width, geometry.height);
+      var sheen = ctx.createLinearGradient(-.6, -.18, .4, .18);
+      for (var band of SHEEN_STOPS) sheen.addColorStop(band[0], 'rgba(232,211,255,' + band[1]/255 + ')');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(-.5, geometry.top/geometry.height, 1, (geometry.bottom-geometry.top)/geometry.height);
+      ctx.restore();
       drawLight(ctx, this, pose, geometry, side, this.lightTime, blink);
       ctx.restore();
       ctx.restore();
@@ -1826,6 +2059,9 @@ var EyesCore = (function () {
     getSurfacePoint: Rig.surfacePoint,
     lightDensity: lightDensity,
     rig: {name: Rig.upstream, revision: Rig.revision},
+    surfaceStops: SURFACE_STOPS,
+    sheenStops: SHEEN_STOPS,
+    getMaterialProfile: getMaterialProfile,
     eyePath: eyePath,
     getLight: getLight,
     getLightGeometry: getLightGeometry,

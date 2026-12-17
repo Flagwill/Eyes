@@ -308,7 +308,9 @@
     "accents",
     "flow",
     "flowphase",
+    "lidbase",
     "blink",
+    "rightblink",
     "lookx",
     "looky",
     "lightx",
@@ -319,7 +321,7 @@
     "propup",
     "propdown"
   ],
-  "sourceHash": "214033b81bcb0307de194874a2a60fbdcac4b321d7086779d28618c00828fefb",
-  "assetHash": "a4a2e13206be3bff73faaffd2cb352e7a3f5c8b12c770e32c49b0440faffad59",
-  "bytes": 571396
+  "sourceHash": "3b41ca3e9a2c9c21a65ff768227716dd807427a8ae1ad80ff4c1a53c329b5e83",
+  "assetHash": "ea45d60351db73d36045b2bc6055f6c32a7453c4cbbcaf475635ff6447c7207e",
+  "bytes": 753944
 }

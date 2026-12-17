@@ -17,7 +17,7 @@ const id = () => `0:${nextId++}`;
 const n = (v) => Number(v.toFixed(7));
 const record = () => id();
 const properties = {x:13, y:14, rotation:15, scaleX:16, scaleY:17, opacity:18,
-  inRotation:84, inDistance:85, outRotation:86, outDistance:87};
+  inRotation:84, inDistance:85, outRotation:86, outDistance:87, startY:33, endY:35};
 
 function vertices(eye) {
   const points = [];
@@ -55,7 +55,7 @@ function vertices(eye) {
 const sides=['l','r'];
 const sceneId=id(), machineId=id(), blendId=id();
 const weights=core.EXPRESSIONS.flatMap(e=>[e.id+'still',e.id+'act',e.id+'entry',e.id+'follow',e.id+'resolve']);
-const inputIds=Object.fromEntries([...weights,'accents','flow','flowphase','blink','lookx','looky','lightx','lighty','propbase','propleft','propright','propup','propdown'].map(name=>[name,id()]));
+const inputIds=Object.fromEntries([...weights,'accents','flow','flowphase','lidbase','blink','rightblink','lookx','looky','lightx','lighty','propbase','propleft','propright','propup','propdown'].map(name=>[name,id()]));
 const animationIds=weights.map(()=>id());
 const geometryIds={};
 let scene='';
@@ -67,9 +67,10 @@ for (const side of sides) {
   const reflectionSurface=record();
   const points=vertices(eye);
   const vertexIds=points.map(()=>record());
-  const main=record();
+  const main=record(), gradient=record();
+  const upperShade=record(), upperShadeGrad=record(), lowerGlow=record(), warmWash=record(), coolWash=record();
   const bars=[record(),record()];
-  geometryIds[side]={container,attention,vertical,lid,shape,lightLook,vertexIds,main,bars,reflectionSurface};
+  geometryIds[side]={container,attention,vertical,lid,shape,lightLook,vertexIds,main,bars,reflectionSurface,gradient,upperShade,upperShadeGrad,lowerGlow,warmWash,coolWash};
   const v=vertexIds.map((key,i)=>`<CubicDetachedVertex id="${key}" ${Object.entries(points[i]).map(([k,v])=>`${k}="${v}"`).join(' ')}/>`).join('\n');
   scene+=`<Node id="${container}" name="${side}-eye" x="${280+pose[side+'x']}" y="${170+pose[side+'y']}" scaleX="${eye.width}" scaleY="${eye.height}">
     <Node id="${attention}" name="${side}-attention">
@@ -90,8 +91,50 @@ for (const side of sides) {
             <Fill><LinearGradient startX="-.10" startY="0" endX=".10" endY="0"><GradientStop position="0" colorValue="00D6B6F0"/><GradientStop position=".4" colorValue="06D6B6F0"/><GradientStop position=".6" colorValue="06D6B6F0"/><GradientStop position="1" colorValue="00D6B6F0"/></LinearGradient></Fill><ClippingShape sourceId="${shape}"/></Shape>`).join('\n')}
           </Node>
         </Node>
+        <Shape name="${side}-sheen" y="-.8">
+          <Rectangle width="1.1" height="4"/>
+          <Fill><LinearGradient startX="-.6" startY=".62" endX=".4" endY=".98">
+            ${core.sheenStops.map(([position,alpha])=>`<GradientStop position="${position}" colorValue="${alpha.toString(16).padStart(2,'0')}E8D3FF"/>`).join('')}
+          </LinearGradient></Fill>
+          <ClippingShape sourceId="${shape}"/>
+        </Shape>
+        <Shape id="${upperShade}" name="${side}-upper-shade" opacity="0">
+          <Rectangle width="1.2" height="2.6"/>
+          <Fill><LinearGradient id="${upperShadeGrad}" startX="0" startY="-.5" endX="0" endY="0">
+            <GradientStop position="0" colorValue="472E136C"/>
+            <GradientStop position="1" colorValue="002E136C"/>
+          </LinearGradient></Fill>
+          <ClippingShape sourceId="${shape}"/>
+        </Shape>
+        <Shape id="${lowerGlow}" name="${side}-lower-glow" opacity="0">
+          <Rectangle width="1.6" height="2.4"/>
+          <Fill><RadialGradient startX="0" startY="0" endX=".5" endY="0">
+            <GradientStop position="0" colorValue="33EBB0FF"/>
+            <GradientStop position=".52" colorValue="17DA94FF"/>
+            <GradientStop position="1" colorValue="00D288FF"/>
+          </RadialGradient></Fill>
+          <ClippingShape sourceId="${shape}"/>
+        </Shape>
+        <Shape id="${warmWash}" name="${side}-warm-wash" opacity="0">
+          <Rectangle width="1.2" height="2.6"/>
+          <Fill><LinearGradient startX="0" startY="-.5" endX="0" endY=".5">
+            <GradientStop position="0" colorValue="24C06FF4"/>
+            <GradientStop position="1" colorValue="24F499DD"/>
+          </LinearGradient></Fill>
+          <ClippingShape sourceId="${shape}"/>
+        </Shape>
+        <Shape id="${coolWash}" name="${side}-cool-wash" opacity="0">
+          <Rectangle width="1.2" height="2.6"/>
+          <Fill><LinearGradient startX="0" startY="-.5" endX="0" endY=".5">
+            <GradientStop position="0" colorValue="246A4DF5"/>
+            <GradientStop position="1" colorValue="24A97BFF"/>
+          </LinearGradient></Fill>
+          <ClippingShape sourceId="${shape}"/>
+        </Shape>
         <Shape id="${shape}" name="${side}-surface"><PointsPath isClosed="true" isClockwise="true">${v}</PointsPath>
-          <Fill><LinearGradient startX="0" startY="-.6" endX="0" endY=".6"><GradientStop position="0" colorValue="FF9C69DE"/><GradientStop position=".55" colorValue="FF8E52D5"/><GradientStop position="1" colorValue="FF7D45C4"/></LinearGradient></Fill>
+          <Fill><LinearGradient id="${gradient}" startX="0" startY="-.6" endX="0" endY=".6">
+            ${core.surfaceStops.map(([position,color])=>`<GradientStop position="${position}" colorValue="FF${color.slice(1).toUpperCase()}"/>`).join('')}
+          </LinearGradient></Fill>
         </Shape>
       </Node>
       </Node>
@@ -131,7 +174,7 @@ function accentPath(commands) {
 const accentRoot=id(), accentIds={}, propYaw=id(), propPitch=id();
 const heldAccents=core.getAccentStates(core.getPose('idle'));
 scene+=`<Node id="${accentRoot}" name="accessories" x="280" y="170">`;
-const orderedDesigns=[...core.accentDesigns.filter(d=>!d.prop),...core.accentDesigns.filter(d=>d.prop).reverse()];
+const orderedDesigns=[...core.accentDesigns.filter(d=>!d.prop).reverse(),...core.accentDesigns.filter(d=>d.prop).reverse()];
 let inProps=false;
 for(const design of orderedDesigns) {
   if(design.prop&&!inProps) {
@@ -140,12 +183,15 @@ for(const design of orderedDesigns) {
   }
   const key=record();
   accentIds[design.id]=key;
-  const front=design.prop ? `<LinearGradient startX="0" startY="-22" endX="0" endY="22"><GradientStop position="0" colorValue="FFDFC8F1"/><GradientStop position="1" colorValue="FFCFB5E8"/></LinearGradient>`
+  const front=design.accent ? `<LinearGradient startX="0" startY="-16" endX="0" endY="16"><GradientStop position="0" colorValue="FFFFB5EC"/><GradientStop position="1" colorValue="FFD174FF"/></LinearGradient>`
+    : design.prop ? `<LinearGradient startX="0" startY="-22" endX="0" endY="22"><GradientStop position="0" colorValue="FFF0E2FF"/><GradientStop position="1" colorValue="FFCEB0F2"/></LinearGradient>`
+    : design.colorTop && design.colorBottom ? `<LinearGradient startX="0" startY="-14" endX="0" endY="14"><GradientStop position="0" colorValue="FF${design.colorTop.slice(1).toUpperCase()}"/><GradientStop position="1" colorValue="FF${design.colorBottom.slice(1).toUpperCase()}"/></LinearGradient>`
     : `<SolidColor colorValue="FF${(design.color || '#b08add').slice(1).toUpperCase()}"/>`;
-  const body=design.body ? `<Shape>${design.body.map(accentPath).join('')}<Fill><LinearGradient startX="-24" startY="-24" endX="24" endY="24"><GradientStop position="0" colorValue="99B18BD2"/><GradientStop position="1" colorValue="99825CA9"/></LinearGradient></Fill></Shape>` : '';
-  const depth=design.depth ? `<Shape x="${design.depth}" y="${design.depth*1.25}">${(design.body||design.paths).map(accentPath).join('')}<Fill><SolidColor colorValue="FF654781"/></Fill></Shape>` : '';
+  const highlight=design.highlight ? `<Shape opacity=".38">${design.highlight.map(accentPath).join('')}<Fill><SolidColor colorValue="FFEEDCFF"/></Fill></Shape>` : '';
+  const body=design.body ? `<Shape>${design.body.map(accentPath).join('')}<Fill><LinearGradient startX="-24" startY="-24" endX="24" endY="24"><GradientStop position="0" colorValue="9EA173D9"/><GradientStop position="1" colorValue="9E7046AB"/></LinearGradient></Fill></Shape>` : '';
+  const depth=design.depth ? `<Shape x="${design.depth}" y="${design.depth*1.25}">${(design.body||design.paths).map(accentPath).join('')}<Fill><SolidColor colorValue="${design.prop?'FF4F2E7A':'FF5E3892'}"/></Fill></Shape>` : '';
   scene+=`<Node id="${key}" name="accent-${design.id}" ${Object.entries(heldAccents[design.id]).map(([k,v])=>`${k}="${n(v)}"`).join(' ')}>
-    <Shape>${design.paths.map(accentPath).join('')}<Fill>${front}</Fill></Shape>${body}${depth}</Node>`;
+    ${highlight}<Shape>${design.paths.map(accentPath).join('')}<Fill>${front}</Fill></Shape>${body}${depth}</Node>`;
 }
 if(inProps)scene+='</Node></Node>';
 scene+='</Node>';
@@ -159,9 +205,21 @@ function snapshot(emotion,moving) {
     const eye=core.getEyeGeometry(pose,side,0,0), keys=geometryIds[side];
     values[keys.container]={x:280+pose[side+'x'],y:170+pose[side+'y'],scaleX:eye.width,scaleY:eye.height};
     vertices(eye).forEach((v,i)=>{values[keys.vertexIds[i]]=v;});
+    values[keys.gradient]={startY:eye.top/eye.height,endY:eye.bottom/eye.height};
     const light=core.getLight(pose,0,side);
-    const center=core.getSurfacePoint(eye,light.x,light.y);
-    values[keys.main]={x:center.x/eye.width,y:center.y/eye.height,opacity:light.strength/.18};
+    const field=core.getLightGeometry(light,eye);
+    values[keys.main]={x:field.x/eye.width,y:field.y/eye.height,opacity:light.strength/.18,
+      scaleX:field.width/eye.width,scaleY:field.height/eye.height};
+    const material=core.getMaterialProfile(pose,side);
+    const shadeHeight=Math.max(4,(eye.bottom-eye.top)*.44);
+    values[keys.upperShade]={opacity:material.upperShade};
+    values[keys.upperShadeGrad]={startY:eye.top/eye.height,endY:(eye.top+shadeHeight)/eye.height};
+    const glowCenter=core.getSurfacePoint(eye,0,.34);
+    const glowRy=Math.max(8,(eye.bottom-eye.top)*.44);
+    values[keys.lowerGlow]={x:glowCenter.x/eye.width,y:glowCenter.y/eye.height,
+      scaleX:1.12,scaleY:glowRy/eye.height*2,opacity:material.lowerGlow};
+    values[keys.warmWash]={opacity:material.warmWash};
+    values[keys.coolWash]={opacity:material.coolWash};
     values[keys.reflectionSurface]={y:core.getSurfacePoint(eye,0,0).y/eye.height};
   }
   for(const [name,state] of Object.entries(core.getAccentStates(pose)))
@@ -200,7 +258,6 @@ control('flowphase',Array.from({length:57},(_,index)=>{
   });
   return {value:index/56*100,values};
 }));
-control('blink',[0,100].map(value=>({value,values:Object.fromEntries(sides.map(s=>[geometryIds[s].lid,{scaleY:value?.012:1,y:value?.31:0}]))})));
 control('lookx',[-1,0,1].map(value=>({value,values:Object.fromEntries(sides.flatMap((s,i)=>[
   [geometryIds[s].attention,{x:Math.abs(value)*(i===0?.015:-.015),
     scaleX:1+value*(i===0?-.025:.025),scaleY:1+value*(i===0?-.035:.035)}]
@@ -208,17 +265,30 @@ control('lookx',[-1,0,1].map(value=>({value,values:Object.fromEntries(sides.flat
 control('looky',[-1,0,1].map(value=>({value,values:Object.fromEntries(sides.map(s=>[geometryIds[s].vertical,{scaleY:1-value*.04}]))})));
 control('lightx',[-1,0,1].map(value=>({value,values:Object.fromEntries(sides.map(s=>[geometryIds[s].lightLook,{x:value*.07}]))})));
 control('lighty',[-1,0,1].map(value=>({value,values:Object.fromEntries(sides.map(s=>[geometryIds[s].lightLook,{y:value*.06}]))})));
-// Reset to the held view before applying one signed turn. Sequential 1D
-// blends otherwise retain the preceding frame's transform in this runtime.
-function propView(name,node,getView,negative,positive) {
-  const state=id(),animations=[id(),id(),id()],inputs=['propbase',negative,positive];
+// Reset to the held transform every frame. Sequential 1D blends retain
+// part of the preceding transform, distorting partial blinks and turns.
+function directControl(name, poses) {
+  const state=id(), inputs=Object.keys(poses), animations=inputs.map(()=>id());
   layers+=`<StateMachineLayer name="${name}"><AnyState x="200" y="-120"/><ExitState x="400" y="-120"/><EntryState><StateTransition stateToId="${state}"/></EntryState><BlendStateDirect id="${state}" x="200" y="0">${inputs.map((input,i)=>`<BlendAnimationDirect inputId="${inputIds[input]}" animationId="${animations[i]}"/>`).join('')}</BlendStateDirect></StateMachineLayer>`;
-  [0,-1,1].forEach((value,i)=>{timelines+=timeline(name+i,animations[i],{[node]:getView(value)});});
+  inputs.forEach((input,i)=>{timelines+=timeline(name+i,animations[i],poses[input]);});
+}
+const open={scaleY:1,y:0}, closed={scaleY:.012,y:.31};
+directControl('Lids',{
+  lidbase:{[geometryIds.l.lid]:open,[geometryIds.r.lid]:open},
+  blink:{[geometryIds.l.lid]:closed},
+  rightblink:{[geometryIds.r.lid]:closed},
+});
+function propView(name,node,getView,negative,positive) {
+  directControl(name,{
+    propbase:{[node]:getView(0)},
+    [negative]:{[node]:getView(-1)},
+    [positive]:{[node]:getView(1)},
+  });
 }
 propView('PropYaw',propYaw,core.getPropViewX,'propleft','propright');
 propView('PropPitch',propPitch,core.getPropViewY,'propup','propdown');
 
-const source=`<Rive version="1" kind="fragment"><Artboard id="${sceneId}" name="Eyes" width="560" height="340" defaultStateMachineId="${machineId}">${scene}<StateMachine id="${machineId}" name="Eyes">${Object.entries(inputIds).map(([name,key])=>`<StateMachineNumber id="${key}" name="${name}" value="${name==='idlestill'||name==='accents'||name==='propbase'?100:0}"/>`).join('')}${layers}</StateMachine>${timelines}</Artboard></Rive>`;
+const source=`<Rive version="1" kind="fragment"><Artboard id="${sceneId}" name="Eyes" width="560" height="340" defaultStateMachineId="${machineId}">${scene}<StateMachine id="${machineId}" name="Eyes">${Object.entries(inputIds).map(([name,key])=>`<StateMachineNumber id="${key}" name="${name}" value="${name==='idlestill'||name==='accents'||name==='propbase'||name==='lidbase'?100:0}"/>`).join('')}${layers}</StateMachine>${timelines}</Artboard></Rive>`;
 await writeFile(new URL('scene.rml',project),source);
 await writeFile(new URL('rive.yaml',project),'name: eyes\n');
 const cli=process.env.EYES_RIVE_CLI || 'rive';

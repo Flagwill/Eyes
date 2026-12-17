@@ -2,6 +2,8 @@
 
 These files are development snapshots used to check composition, eye geometry, attention, and surface light. They are not loaded by the application.
 
+- `eyes-expressions.png` shows the eight current held expressions. `eyes-comparison.mp4` plays the previous and current Rive scenes side by side, using the same inputs and 60 Hz simulation steps. The 30-second browser recording includes wake, curiosity, thinking, focus, editing, confusion, surprise, drowsiness and completion.
+
 - `expressions-geometric-accessories.jpg`: real-Rive gallery of the 2026-10-28 revision with faceted straight-edge brows and no thinking accessory (2026-10-28). All eight canvases loaded the actual Rive asset.
 
 - `brows-shaped-focused.png` / `expressions-shaped-brows.png`: real-Rive previews of the wider-than-eye brows with a thick inner head, shallow arch and tapered outer tail (2026-10-26).
