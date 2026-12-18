@@ -2,9 +2,10 @@ import './vendor/sentient-eye-engine/rig.js';
 import './eyes-core.js';
 import './amethyst-acting.js';
 import './amethyst-stage.js';
+import './amethyst-space.js';
 import './amethyst-panels.js';
 
-export const {StageDirection,scores}=globalThis.EyesStage;
+export const {StageDirection,scores,moods}=globalThis.EyesStage;
 export const {drawPanels}=globalThis.EyesPanels;
 
 export const Direction = globalThis.EyesActing.Direction;

@@ -38,14 +38,15 @@ configure_file(${EYES_WALLPAPER_UI}/AnimationClock.qml wallpaper-ui/AnimationClo
 configure_file(assets/eyes/eyes.riv wallpaper-ui/eyes.riv COPYONLY)
 # QML imports a single classic script; browsers load the same sources in order.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    eyes-core.js amethyst-acting.js amethyst-stage.js amethyst-panels.js vendor/sentient-eye-engine/rig.js)
+    eyes-core.js amethyst-acting.js amethyst-stage.js amethyst-space.js amethyst-panels.js vendor/sentient-eye-engine/rig.js)
 file(READ vendor/sentient-eye-engine/rig.js EYES_RIG_SOURCE)
 file(READ eyes-core.js EYES_CORE_SOURCE)
 file(READ amethyst-acting.js EYES_ACTING_SOURCE)
 file(READ amethyst-stage.js EYES_STAGE_SOURCE)
+file(READ amethyst-space.js EYES_SPACE_SOURCE)
 file(READ amethyst-panels.js EYES_PANEL_SOURCE)
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/wallpaper-ui/eyes-core.js
-    "${EYES_RIG_SOURCE}\n${EYES_CORE_SOURCE}\n${EYES_ACTING_SOURCE}\n${EYES_STAGE_SOURCE}\n${EYES_PANEL_SOURCE}")
+    "${EYES_RIG_SOURCE}\n${EYES_CORE_SOURCE}\n${EYES_ACTING_SOURCE}\n${EYES_STAGE_SOURCE}\n${EYES_SPACE_SOURCE}\n${EYES_PANEL_SOURCE}")
 add_custom_command(
     OUTPUT ${EYES_SHADER_OUTPUT}
     COMMAND Qt6::qsb --glsl "100 es,120,150" --hlsl 50 --msl 12

@@ -32,6 +32,7 @@ Eyes 是 Agent harness 的桌面存在层。Agent 工作时，它会在壁纸上
   显示请求可清除该状态。`idle` 仍只是会话结束的临时隐藏。见 ADR-011。
 - 托盘“退出”和 `eyes quit` 先写入退出抑制状态再结束宿主；systemd 用户服务只能
   `Restart=on-failure`，不得用 `Restart=always` 把用户主动退出重新拉起。
+- 工作舞台：只有 `running` 使用分页终端窗，`reading`/`reviewing` 可用无标签玻璃页；其余状态不得使用矩形窗口框或共享卡片壳子，各有独立空间物种；舞台只画在眼外的独立平面，眼内不得出现任何工作符号；舞台图元必须是 WorkPlane 可绘制的凸填充/线性渐变。见 ADR-022。
 - 跟随的 Agent 由用户在托盘右键菜单“跟随 Agent”选择，也可用 `eyes agent` 设置；
   选择保存在 `$XDG_STATE_HOME/eyes/agent-source`（`all` 之外的 `codex`/`claude`/`pi`/`opencode`）。
   各适配器给事件打上 `source` 标记，共享引擎据此丢弃未被跟随的那一路；切换时画面退回待命，
@@ -57,6 +58,7 @@ Eyes 是 Agent harness 的桌面存在层。Agent 工作时，它会在壁纸上
 ## 目录地图
 
 - `eyes-core.js`：共享眼睛几何、表情参数、弹簧、高光、眨眼和 Canvas 渲染核心。
+- `amethyst-stage.js`、`amethyst-space.js`、`amethyst-panels.js`：共享紫晶舞台编排、2.5D 空间词汇与 20+7 种物种（仅 `running` 用分页终端窗，`reading`/`reviewing` 用无标签玻璃页），全部输出 WorkPlane 兼容的凸填充与线性渐变，不污染眼面。见 ADR-022。
 - `frame.face`：共享整体三维朝向与透视矩阵，覆盖眼睛、高光和全部小元素；正 yaw 向右看时左侧出屏、右侧入屏。朝向弹簧稍迟于视线；相机距离为 850 模型单位，yaw/pitch 限幅为 ±0.38/±0.28 弧度。浏览器 CSS 与桌面 Matrix4x4 共用 getFaceMatrix/getFaceScreenMatrix，不在宿主复制角度参数或重复叠加 tilt。浏览器尺寸使用 clientWidth/clientHeight，指针使用未变换舞台坐标，不用投影后的画布边界反馈布局。辅助元素在整体投影内、眨眼压缩外。见 ADR-010。
 - `ACTIVITIES` 是 20 种工作状态目录，`EXPRESSIONS` 合并八种情绪与工作状态；各状态共用眼形、起势、三种动作、视线和道具弹簧。`eyes activity ID` / `setActivity(ID)` 为精确入口。活动元数据随 Rive manifest 生成并嵌入 Qt 宿主，不在 C++ 维护第二份目录。新增状态须同步 QML 的五个小写输入、Rive 素材、台本与全状态 GPU 回归。纸笔、终端等道具由共享 `accentDesigns` 绘制正面、厚度与切面明暗；`propA/B/C` 驱动落笔、输出、连接和翻页，与眼睑同拍。`getPropViewX/Y` 按视线做透视缩放与旋转，Rive 必须用 `propbase` 加四个方向的 Direct blend 每帧重置基准，禁止恢复会残留前帧变换的 1D 透视混合。道具不随眨眼压扁；见 ADR-009。
 - `assets/eyes/eyes.riv`、`rive-renderer.js`：浏览器与桌面默认播放的同一份 Rive 素材及 WASM 适配。Rive 使用真实状态机和向量渲染；Canvas 样条绘制保留为浏览器降级路径。

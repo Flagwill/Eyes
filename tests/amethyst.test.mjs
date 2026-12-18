@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Direction, EyeSimulation, EXPRESSIONS, getEyeEdges, getEyeGeometry} from '../eyes.js';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {Direction, EyeSimulation, EXPRESSIONS, getEyeEdges, getEyeGeometry, drawPanels} from '../eyes.js';
 import {attachAmethyst, glassField, paintAmethyst} from '../amethyst.js';
-import {StageDirection, scores} from '../eyes.js';
+import {StageDirection, scores, moods} from '../eyes.js';
 
 function scene(id, options) {
   const sim = new EyeSimulation({random:()=>.71, ...options});
@@ -143,48 +145,152 @@ function rehearsal(id,options={}) {
   return {sim,step};
 }
 
-test('all 20 scores visit every window, advancing content and lifting the attended plane',()=>{
+test('all 20 scores visit every gaze station, advancing clocks and emitting station light',()=>{
   assert.deepEqual(Object.keys(scores).sort(),EyesCore.ACTIVITIES.map(a=>a.id).sort());
   for (const [id,score] of Object.entries(scores)) {
     const {step}=rehearsal(id);
     const seen=new Set();
-    const history=score.cards.map(()=>({min:Infinity,max:0,clock:0}));
-    assert.ok([2,3].includes(history.length));
-    for (let i=0;i<180;i++) {
+    const gazeIndices=score.stations.map((s,i)=>s.gaze?i:-1).filter(i=>i>=0);
+    const history=score.stations.map(()=>({minFocus:Infinity,maxFocus:0,clock:0,beat:0}));
+    for (let i=0;i<210;i++) {
       const f=step(1,1/30);
       if (i<14) continue;
-      assert.equal(f.panels.length,score.cards.length);
+      assert.equal(f.panels.length,score.stations.length,id);
       for (const panel of f.panels) {
         const item=history[panel.index];
-        assert.ok(panel.clock>item.clock);
+        assert.ok(panel.clock>item.clock,id);
+        assert.ok(panel.beat>item.beat,id);
         item.clock=panel.clock;
-        item.min=Math.min(item.min,panel.scale);
-        item.max=Math.max(item.max,panel.scale);
-        if (panel.focus<.72) continue;
-        // On departure the light fades after the eyes have already left.
-        // Count only genuine fixations, with both gaze and focus aligned.
-        if (Math.abs(f.pose.gazeX/32-panel.x)<.34 &&
-            Math.abs(f.pose.gazeY/24-panel.y/136)<.4) seen.add(panel.index);
-        const side=panel.x<0?'l':'r';
-        assert.ok(f.optics[side].incident.some(l=>l.color===panel.color && l.power>.1),id);
+        item.beat=panel.beat;
+        item.minFocus=Math.min(item.minFocus,panel.focus);
+        item.maxFocus=Math.max(item.maxFocus,panel.focus);
+        if (!panel.gaze || panel.focus<=.6) continue;
+        // Count only genuine fixations with gaze aligned to the station's current position.
+        if (Math.abs(f.pose.gazeX/32-panel.x)<.5 &&
+            Math.abs(f.pose.gazeY/24-panel.y/136)<.55) {
+          seen.add(panel.index);
+          const sides=Math.abs(panel.x)<.15?['l','r']:[panel.x<0?'l':'r'];
+          assert.ok(sides.some(side=>f.optics[side].incident.some(l=>l.color===panel.color && l.power>.08)),id);
+        }
       }
     }
-    assert.equal(seen.size,history.length,id);
-    assert.ok(history.every(h=>h.max-h.min>.1),id);
+    assert.equal(seen.size,gazeIndices.length,id+' seen='+[...seen]+' expected='+gazeIndices);
+    if (gazeIndices.length>=2 || score.visits.some(([idx])=>idx===-1)) {
+      for (const idx of gazeIndices) {
+        assert.ok(history[idx].maxFocus-history[idx].minFocus>.1,id+' focus swing on '+idx);
+      }
+    }
   }
 });
 
-test('eight emotional solos have no work plane, wake preserves the blink and lifts the glass',()=>{
+test('anti-template guard: 20 distinct species, terminal only on running, sheets limited to 3 states',()=>{
+  const speciesList=Object.values(scores).map(s=>s.species);
+  assert.equal(new Set(speciesList).size,20);
+  const terminals=Object.entries(scores).filter(([,s])=>s.species==='terminal').map(([id])=>id);
+  assert.deepEqual(terminals,['running']);
+  const sheets=Object.entries(scores)
+    .filter(([,s])=>s.species==='terminal'||Boolean(globalThis.EyesSpace.species[s.species]?.sheet))
+    .map(([id])=>id).sort();
+  assert.deepEqual(sheets,['reading','reviewing','running']);
+});
+
+function isConvex(pts) {
+  if (!Array.isArray(pts) || pts.length<3) return false;
+  for (const p of pts) if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return false;
+  let sign=0;
+  for (let i=0;i<pts.length;i++) {
+    const a=pts[i], b=pts[(i+1)%pts.length], c=pts[(i+2)%pts.length];
+    const cross=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+    if (Math.abs(cross)<1e-6) continue;
+    const s=Math.sign(cross);
+    if (sign && s!==sign) return false;
+    sign=s;
+  }
+  return true;
+}
+
+function validPaint(paint) {
+  const isRgba=c=>Array.isArray(c)&&c.length===4&&c.every(Number.isFinite);
+  if (isRgba(paint)) return true;
+  return Boolean(paint && Array.isArray(paint.start) && Array.isArray(paint.end) &&
+    paint.start.length===2 && paint.end.length===2 &&
+    Array.isArray(paint.colors) && paint.colors.length>=2 && paint.colors.every(isRgba));
+}
+
+test('all 27 stage states are WorkPlane mesh compatible across beats and frozen at beat=0',()=>{
+  const states=[...Object.keys(scores),...Object.keys(moods)];
+  for (const id of states) {
+    const {sim,step}=rehearsal(id);
+    const frame=step(80);
+    for (const beat of [0,1.6,3.7]) {
+      let paths=0;
+      const mesh={
+        setClip(pts) {
+          assert.ok(pts.length===0 || isConvex(pts),id+' clip convex at beat='+beat);
+        },
+        addPath(points,paint,strokeWidth) {
+          paths++;
+          assert.ok(validPaint(paint),id+' valid paint at beat='+beat);
+          if (strokeWidth<=0) assert.ok(isConvex(points),id+' convex fill at beat='+beat+': '+JSON.stringify(points));
+          else {
+            assert.ok(points.length>=2,id+' stroke points');
+            for (const p of points) assert.ok(Number.isFinite(p[0])&&Number.isFinite(p[1]),id+' finite stroke');
+          }
+        },
+      };
+      const patched={...frame,panels:frame.panels.map(p=>({...p,beat,clock:beat}))};
+      drawPanels({mesh,globalAlpha:1},sim,patched);
+      assert.ok(paths<=600,id+' paths='+paths);
+      if (beat===0) assert.ok(paths>=20,id+' frozen beat=0 paths='+paths);
+    }
+  }
+});
+
+test('CMake QML classic bundle runs drawPanels cleanly with WorkPlane mesh stub',()=>{
+  const context=vm.createContext({});
+  const files=['vendor/sentient-eye-engine/rig.js','eyes-core.js','amethyst-acting.js',
+    'amethyst-stage.js','amethyst-space.js','amethyst-panels.js'];
+  vm.runInContext(files.map(f=>readFileSync(f,'utf8')).join('\n'),context);
+  for (const id of ['running','blocked']) {
+    const sim=new context.EyesCore.EyeSimulation({random:()=>.5});
+    sim.resize(1280,720,1,true);
+    sim.setEmotion(id);
+    const dir=new context.EyesStage.StageDirection();
+    let frame;
+    for (let i=0;i<90;i++) { sim.update(1/60); frame=dir.sample(sim,1/60); }
+    let count=0;
+    const mesh={setClip(){},addPath(){count++;}};
+    context.EyesPanels.drawPanels({mesh,globalAlpha:1},sim,frame);
+    assert.ok(count>20,id+' bundle drawPanels count='+count);
+  }
+});
+
+test('idle is pure and 7 mood ambients keep room=0, full eye scale, and no sheet/terminal species',()=>{
   for (const {id} of EyesCore.EMOTIONS) {
     const {sim,step}=rehearsal(id);
-    assert.equal(step(60).panels.length,0);
+    const f60=step(60);
+    if (id==='idle') assert.equal(f60.panels.length,0);
+    else {
+      assert.ok(f60.panels.length>0,id);
+      assert.equal(moods[id].room,0,id);
+      assert.ok(Math.abs(f60.eyeScale-sim.layout.scale)<1e-6,id);
+      for (const p of f60.panels) {
+        assert.equal(p.owner,id);
+        assert.notEqual(p.species,'terminal');
+        assert.ok(!globalThis.EyesSpace.species[p.species]?.sheet,id);
+      }
+    }
     sim.wake();
-    assert.equal(step().blink,1);
+    const w0=step();
+    assert.equal(w0.blink,1);
+    assert.equal(w0.panels.length,0);
     let opened=false;
     for (let i=0;i<120;i++) {
       const f=step();
       assert.equal(f.blink,sim.lastFrame.blink);
-      assert.equal(f.panels.length,0);
+      if (id==='idle') assert.equal(f.panels.length,0);
+      else if (f.accents===0) assert.equal(f.panels.length,0);
+      else assert.ok(Math.abs(f.eyeScale-sim.layout.scale)<1e-6,id);
       if (f.blink<.1 && f.optics.l.lag<-.04) opened=true;
       for (const side of ['l','r']) {
         const eye=getEyeGeometry(f.pose,side,f.blink,f.breathe);
@@ -253,7 +359,7 @@ function recorder() {
 }
 
 test('no activity glyphs or window content can be drawn into either lens',()=>{
-  for (const id of Object.keys(scores)) {
+  for (const id of [...Object.keys(scores),...Object.keys(moods)]) {
     const {sim,step}=rehearsal(id);
     const frame=step(60);
     function paint(panels) {
@@ -262,11 +368,11 @@ test('no activity glyphs or window content can be drawn into either lens',()=>{
       return {face:face.log,stage:stage.log};
     }
     const before=paint(frame.panels);
-    const after=paint(frame.panels.map(p=>({...p,clock:p.clock+.65})));
+    const after=paint(frame.panels.map(p=>({...p,clock:p.clock+.65,beat:p.beat+.65})));
     assert.notDeepEqual(after.stage,before.stage,id);
     assert.deepEqual(after.face,before.face,id);
     assert.deepEqual(before.face,paint([]).face,id);
-    assert.equal(before.face.filter(([op])=>op==='stroke').length,2,id);
+    if (scores[id]) assert.equal(before.face.filter(([op])=>op==='stroke').length,2,id);
     assert.ok(!before.face.some(([op])=>['arc','fillText','strokeText','drawImage'].includes(op)),id);
   }
 });

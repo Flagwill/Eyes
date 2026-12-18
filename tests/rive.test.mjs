@@ -354,7 +354,7 @@ test('live Rive bounds, foreground and perspective follow the directed clock',()
           if (panel.owner===id && panel.focus>.6) visited.add(panel.index);
       }
       assert.ok(Math.max(...positions)-Math.min(...positions)>25,id+' gaze or gesture span');
-      if (scores[id]) assert.equal(visited.size,scores[id].cards.length,id+' visits each panel');
+      if (scores[id]) assert.equal(visited.size,scores[id].stations.filter(s=>s.gaze).length,id+' visits each panel');
     }
     sim.setPointer(40,-28,true);sim.follow=true;
     for(let i=0;i<180;i++)current.advance(sim,1/60);
