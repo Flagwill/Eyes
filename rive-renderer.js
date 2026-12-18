@@ -1,3 +1,4 @@
+import {attachAmethyst} from './amethyst.js';
 import Rive from './node_modules/@rive-app/canvas-advanced/canvas_advanced.mjs';
 
 let shared;
@@ -74,9 +75,9 @@ export class RiveRenderer {
 export function attachRive(engine,canvas,onReady=()=>{}) {
   // Explicit Canvas study while the checked-in Rive asset is held for review.
   if (new URLSearchParams(location.search).get('visual') === 'amethyst') {
-    canvas.dataset.renderer='amethyst';
+    const study = attachAmethyst(engine,canvas);
     onReady();
-    return;
+    return study;
   }
   let destroyed=false;
   const original=engine.draw.bind(engine);

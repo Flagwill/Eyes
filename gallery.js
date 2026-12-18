@@ -10,6 +10,18 @@ document.querySelector('h1').textContent = activityView ? '二十种工作状态
 document.querySelector('#catalog').textContent = activityView ? '查看八种情绪' : '查看二十种工作状态';
 document.querySelector('#catalog').href = activityView ? 'gallery.html' : 'gallery.html?view=activities';
 if (new URLSearchParams(location.search).get('visual') === 'amethyst') {
+  document.querySelector('header p').textContent = '切到剪影，看看只靠双眼能认出几种表情。';
+  const outline = document.createElement('button');
+  outline.textContent = '只看剪影';
+  outline.setAttribute('aria-pressed','false');
+  document.querySelector('#labels').before(outline);
+  outline.addEventListener('click',()=>{
+    const active = document.body.classList.toggle('silhouettes');
+    outline.setAttribute('aria-pressed',String(active));
+    outline.textContent = active ? '恢复紫晶' : '只看剪影';
+    for (const {canvas} of scenes) canvas.toggleAttribute('data-silhouette',active);
+    dirty = true;
+  });
   for (const link of document.querySelectorAll('nav a')) {
     const target = new URL(link.href);
     target.searchParams.set('visual', 'amethyst');

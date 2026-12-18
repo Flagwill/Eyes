@@ -19,6 +19,14 @@ npm run dev
 
 打开 <http://127.0.0.1:5173/>。静态服务只监听本机回环地址。
 
+### 浏览器紫晶表演原型
+
+打开 [紫晶调试台](http://127.0.0.1:5173/?visual=amethyst)，按 F 进入沉浸模式。切换磨砂和暮色桌面可以对照两种光照。试试连续选择跑命令、编辑、排错误和完成，等画面淡出后再选好奇，观察苏醒。光标静止约四秒后，角色会继续自己的扫视。
+
+[八种情绪](http://127.0.0.1:5173/gallery.html?visual=amethyst) 和 [二十种工作状态](http://127.0.0.1:5173/gallery.html?view=activities&visual=amethyst) 支持「只看剪影」和「隐藏名称」。剪影只画同一对眼睑的实心轮廓。去掉 `visual=amethyst` 即回到默认 Rive 预览。
+
+本轮是浏览器 Canvas 研究版，沿用共享模拟器，未更新 Rive 素材或 Plasma 场景。表演分层与验证入口见 [动作约定](docs/MOTION.md#浏览器紫晶表演原型)。
+
 KDE 桌面版需要 Plasma 6 Wayland、CMake、Ninja，以及 Qt 6 Base / Declarative / WebSockets / ShaderTools。Arch Linux 可使用：
 
 ```bash

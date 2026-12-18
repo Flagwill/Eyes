@@ -5,6 +5,14 @@ const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const eyes = new Eyes($('#eyes'));
 const amethyst = new URLSearchParams(location.search).get('visual') === 'amethyst';
+const studyCaptions = {
+  creating: {name:'画一道星轨',description:'先在心里绕一圈，再把新点子画出来。'},
+  editing: {name:'添上一笔',description:'顺着笔尖走，停一下，退后看看。'},
+  running: {name:'追着输出跑',description:'敲几下，等一等，新的几行刚刚跳出来。'},
+  saving: {name:'收好这一份',description:'一层一层叠好，轻轻放稳。'},
+  skill: {name:'拿手好戏',description:'想起来了，这一招让我来！'},
+};
+const caption = item => amethyst && studyCaptions[item.id] || item;
 stage.classList.toggle('amethyst', amethyst);
 if (amethyst) document.querySelector('a[href*="gallery.html"]').search = '?visual=amethyst';
 let demo = null;
@@ -18,7 +26,7 @@ let petTracker = { x: 0, dir: 0, turns: 0, travel: 0, since: 0, cooldownUntil: 0
 $('#emotions').innerHTML = EMOTIONS.map((emotion, i) => `<button class="emotion-button" data-emotion="${emotion.id}" aria-pressed="${i === 0}"><span class="emotion-number">0${i + 1}</span><canvas class="mini-face" width="192" height="108" aria-hidden="true"></canvas><span>${emotion.short}</span></button>`).join('');
 $('#activities').innerHTML = [...new Set(ACTIVITIES.map(item => item.group))].map(group =>
   `<div class="activity-group"><h3>${group}</h3><div class="activity-buttons">${ACTIVITIES.filter(item => item.group === group).map(item =>
-    `<button class="emotion-button activity-button" data-emotion="${item.id}" aria-pressed="false" title="${item.description}"><canvas class="mini-face" width="192" height="108" aria-hidden="true"></canvas><span>${item.short}</span></button>`).join('')}</div></div>`).join('');
+    `<button class="emotion-button activity-button" data-emotion="${item.id}" aria-pressed="false" title="${caption(item).description}"><canvas class="mini-face" width="192" height="108" aria-hidden="true"></canvas><span>${item.short}</span></button>`).join('')}</div></div>`).join('');
 
 document.querySelectorAll('[data-emotion]').forEach((button) => {
   const thumbnail = new EyeSimulation({ reducedMotion: true });
@@ -49,8 +57,9 @@ function selectEmotion(id, { interrupt = true, description } = {}) {
   petReturnEmotion = null;
   eyes.setEmotion(id);
   revealStage();
-  $('#emotion-name').textContent = emotion.name;
-  $('#emotion-description').textContent = description || emotion.description;
+  $('#emotion-name').textContent = caption(emotion).name;
+  $('#emotion-description').textContent = description || caption(emotion).description;
+  eyes.canvas.setAttribute('aria-label', caption(emotion).name+'的紫色双眼');
   document.querySelectorAll('[data-emotion]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.emotion === id)));
   if (id === 'complete') temporaryEmotion = setTimeout(() => stage.classList.add('completion-hidden'), 4500);
 }
@@ -243,8 +252,9 @@ function immersive(value) {
 $('#immersive').addEventListener('click', () => immersive(true));
 $('#exit-immersive').addEventListener('click', () => immersive(false));
 
-const CYCLE = ACTIVITIES.map(({id}) => {
-  const activity = ACTIVITIES.find(item => item.id === id);
+const CYCLE = ACTIVITIES.map(item => {
+  const {id} = item;
+  const activity = caption(item);
   return {emotion:id,duration:id === 'complete' ? 5100 : 3400,
     label:activity.name,description:activity.description};
 });
