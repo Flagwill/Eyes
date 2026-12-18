@@ -1,6 +1,6 @@
 # ADR-022：各工作状态独立空间物种与情绪环境层
 
-- 状态：已接受（阶段 1 浏览器原型完成；阶段 2 Plasma/Rive 同步待确认）
+- 状态：已接受（阶段 1 浏览器原型与阶段 2 Plasma/Rive GPU 回归均已完成）
 - 日期：2026-12-18
 
 ## 背景
@@ -27,10 +27,12 @@
 6. **阶段 1 / 阶段 2 门控**：
    - 阶段 1 只在浏览器端完成设计、两轮遮标反模板自检、动态视频与 JS 回归测试，暂不修改 `desktop/*.cpp`、`RiveEyeScene.qml`、`tests/qml/*` 或 `.riv`。
 
-## 阶段 2 同步方案
+## 阶段 2 同步验证结果
 
-由于桌面 Plasma 已通过 CMake 拼接脚本复用 `amethyst-stage.js` → `amethyst-space.js` → `amethyst-panels.js` 并交由 `WorkPlane` 绘制，`.riv` 素材无需改动。阶段 2 只需：
-1. 构建并验证 QML 拼接包；将 `RiveEyeScene.qml` 对 `panels` 的命名按需泛化。
-2. 重写 `tests/qml/tst_rive.qml` 的 `test_activity_cues`（去掉对旧 `cards` 和 `project` 的依赖，按各物种实际足迹采样像素）。
-3. 使用 `DebugPerformance` 测量 `WorkPlane` 的 CPU 与顶点数，必要时在 `desktop/work-plane.cpp` 增加原生羽化光晕图元替代多层叠加盘。
-4. 通过 `npm run desktop:test`、`npm run desktop:wallpaper:rig` 与实际 Plasma 日志验收。
+由于桌面 Plasma 已通过 CMake 拼接脚本复用 `amethyst-stage.js` → `amethyst-space.js` → `amethyst-panels.js` 并交由 `WorkPlane` 绘制，`.riv` 素材与 `desktop/work-plane.cpp` 均无需改动。
+
+- 已重写 `tests/qml/tst_rive.qml` 的 `test_activity_cues` 并新增 `test_mood_ambients`（直接通过 `WorkPlane` 顶点探针采集各物种实际足迹，并在睁眼态采集 `clear` 基准图以排除眨眼覆盖差异）。
+- 隔离虚拟 KWin 实机 GPU 回归：`tst_rive.qml` **218/218 通过**，`tst_clock.qml` **7/7 通过**，`eyes-geometry-test` 通过。
+- `1920×1080` 压测：全部 27 个状态中 JS 单帧耗时最高为旧 `running`（`0.145 ms`），新物种最高 `0.106 ms`（`listening`），最大三角数约 `1206`（`mcp`），无需在 `work-plane.cpp` 添加原生羽化光晕。
+- 隔离嵌套 Plasma（`tools/wallpaper-rig.sh --cycles 1`）确认加载日志：`Eyes GPU wallpaper loaded Virtual-0`、`Eyes Rive wallpaper loaded Virtual-0 dpr=1`，挂载与恢复画面一致（脚本像素比对仅因面板时钟从 `01:58` 跳至 `01:59` 报错）。
+- 注：旧 GLSL 参考路径 `tests/qml/tst_eyes.qml`（`EyeScene.qml` / `eye.frag`）自 `2d3aa88` 后未随紫晶分支更新，不在本阶段改动范围。

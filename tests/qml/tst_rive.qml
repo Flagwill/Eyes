@@ -430,35 +430,93 @@ Item {
             verify(Math.abs(during.g-before.g)<3 && Math.abs(during.b-before.b)<3,
                 "Accessories must stay outside the eyelid blink node");
         }
+        function activityFootprint(frame) {
+            let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity, count=0;
+            const probe={
+                setClip(){},
+                addPath(points){
+                    for(const pt of points) {
+                        const x=pt[0], y=pt[1];
+                        if(!isFinite(x) || !isFinite(y)) continue;
+                        if(x<minX) minX=x; if(x>maxX) maxX=x;
+                        if(y<minY) minY=y; if(y>maxY) maxY=y;
+                        count++;
+                    }
+                }
+            };
+            Core.EyesPanels.drawPanels({mesh:probe,globalAlpha:1}, eyes.simulation, frame);
+            return {minX,minY,maxX,maxY,count};
+        }
         function test_activity_cues_data() {
             return Core.EyesCore.ACTIVITIES.map(e => ({tag:e.id}));
         }
         function test_activity_cues(data) {
             eyes.simulation.accents=true;
             settle(data.tag);
-            const views=eyes.frame.panels.map(panel =>
-                Core.EyesPanels.project(panel,eyes.simulation,eyes.frame));
-            compare(views.length,Core.EyesStage.scores[data.tag].cards.length);
+            const score=Core.EyesStage.scores[data.tag];
+            compare(eyes.frame.panels.length, score.stations.length);
+            const box=activityFootprint(eyes.frame);
+            verify(box.count>20, data.tag+" ("+score.species+") must emit WorkPlane vertices");
             const before=grabImage(eyes);
-            eyes.simulation.blink(); eyes.advance(.05); eyes.advance(.05); wait(90);
-            const during=grabImage(eyes);
             eyes.simulation.accents=false; eyes.advance(0); wait(90);
             const clear=grabImage(eyes);
-            for (const view of views) {
-                let marks=0, stable=0;
-                for(let u=8;u<=112;u+=4) for(let v=6;v<=70;v+=4) {
-                    const [x,y]=view.point([u,v]);
-                    if(x<0 || x>=eyes.width-1 || y<0 || y>=eyes.height-1) continue;
-                    const p={x,y}, c=sample(clear,p);
-                    if(Math.min(c.r,c.g,c.b)<254) continue;
-                    const a=sample(before,p), b=sample(during,p);
-                    if(Math.min(a.r,a.g,a.b)>241) continue;
-                    marks++;
-                    if(Math.max(Math.abs(a.r-b.r),Math.abs(a.g-b.g),Math.abs(a.b-b.b))<4) stable++;
-                }
-                verify(marks>12,view.panel.kind+" must render outside the eyes");
-                verify(stable>.95*marks,view.panel.kind+" must stay independent of eyelid closure");
+            eyes.simulation.accents=true; eyes.advance(0);
+            eyes.simulation.blink(); eyes.advance(.05); eyes.advance(.05); wait(90);
+            const during=grabImage(eyes);
+            const x0=Math.max(0, Math.floor(box.minX));
+            const y0=Math.max(0, Math.floor(box.minY));
+            const x1=Math.min(eyes.width-2, Math.ceil(box.maxX));
+            const y1=Math.min(eyes.height-2, Math.ceil(box.maxY));
+            const stepX=Math.max(2, Math.floor((x1-x0)/48));
+            const stepY=Math.max(2, Math.floor((y1-y0)/36));
+            let marks=0, stable=0;
+            for(let y=y0;y<=y1;y+=stepY) for(let x=x0;x<=x1;x+=stepX) {
+                const p={x,y}, c=sample(clear,p);
+                if(Math.min(c.r,c.g,c.b)<254) continue;
+                const a=sample(before,p), b=sample(during,p);
+                if(Math.min(a.r,a.g,a.b)>246) continue;
+                marks++;
+                if(Math.max(Math.abs(a.r-b.r),Math.abs(a.g-b.g),Math.abs(a.b-b.b))<4) stable++;
             }
+            verify(marks>12, data.tag+" ("+score.species+") must render outside the eyes (got "+marks+")");
+            verify(stable>.95*marks, data.tag+" ("+score.species+") must stay independent of eyelid closure ("+stable+"/"+marks+")");
+        }
+        function test_mood_ambients_data() {
+            return Core.EyesCore.EMOTIONS.filter(e => e.id !== "idle").map(e => ({tag:e.id}));
+        }
+        function test_mood_ambients(data) {
+            eyes.simulation.accents=true;
+            settle(data.tag);
+            const mood=Core.EyesStage.moods[data.tag];
+            compare(mood.room, 0);
+            verify(Math.abs(eyes.frame.eyeScale - eyes.layout.scale) < 1e-4,
+                data.tag+" ambient must keep full eye scale");
+            compare(eyes.frame.panels.length, mood.stations.length);
+            const box=activityFootprint(eyes.frame);
+            verify(box.count>20, data.tag+" ("+mood.species+") must emit WorkPlane vertices");
+            const before=grabImage(eyes);
+            eyes.simulation.accents=false; eyes.advance(0); wait(90);
+            const clear=grabImage(eyes);
+            eyes.simulation.accents=true; eyes.advance(0);
+            eyes.simulation.blink(); eyes.advance(.05); eyes.advance(.05); wait(90);
+            const during=grabImage(eyes);
+            const x0=Math.max(0, Math.floor(box.minX));
+            const y0=Math.max(0, Math.floor(box.minY));
+            const x1=Math.min(eyes.width-2, Math.ceil(box.maxX));
+            const y1=Math.min(eyes.height-2, Math.ceil(box.maxY));
+            const stepX=Math.max(2, Math.floor((x1-x0)/48));
+            const stepY=Math.max(2, Math.floor((y1-y0)/36));
+            let marks=0, stable=0;
+            for(let y=y0;y<=y1;y+=stepY) for(let x=x0;x<=x1;x+=stepX) {
+                const p={x,y}, c=sample(clear,p);
+                if(Math.min(c.r,c.g,c.b)<254) continue;
+                const a=sample(before,p), b=sample(during,p);
+                if(Math.min(a.r,a.g,a.b)>251) continue;
+                marks++;
+                if(Math.max(Math.abs(a.r-b.r),Math.abs(a.g-b.g),Math.abs(a.b-b.b))<4) stable++;
+            }
+            verify(marks>4, data.tag+" ("+mood.species+") must render ambient pixels outside the eyes (got "+marks+")");
+            verify(stable>.95*marks, data.tag+" ("+mood.species+") ambient must stay independent of blink ("+stable+"/"+marks+")");
         }
         function test_terminal_switches_focus() {
             eyes.simulation.accents=true;
