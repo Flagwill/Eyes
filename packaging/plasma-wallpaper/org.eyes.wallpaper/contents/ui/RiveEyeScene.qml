@@ -11,8 +11,8 @@ Item {
     property bool holdWake: false
     property var frame: null
     property var wallpaper: null
-    property var direction: new EyeCore.EyesActing.Direction()
-    onSimulationChanged: direction = new EyeCore.EyesActing.Direction()
+    property var direction: new EyeCore.EyesStage.StageDirection()
+    onSimulationChanged: direction = new EyeCore.EyesStage.StageDirection()
     readonly property var pose: frame ? frame.pose : EyeCore.EyesCore.getPose("idle")
     readonly property var layout: EyeCore.EyesCore.getLayout(width, height, true)
     // Wayland rounds Screen.devicePixelRatio up to an integer (2 at KDE scale
@@ -27,7 +27,27 @@ Item {
     readonly property alias renderer: riveItem
     readonly property bool loaded: riveItem.loadingStatus === Rive.RiveQtQuickItem.Loaded
 
+    readonly property real stageScale: frame ? frame.eyeScale / layout.scale : 1
+    Rive.WorkPlane {
+        id: workPlane
+        anchors.fill: parent
+        enabled: false
+        visible: scene.loaded
+        onBackdropMeasured: luma => scene.simulation.backdropLuma = luma
+    }
+
+    Timer {
+        id: meter
+        interval: 100
+        running: scene.wallpaper !== null && !scene.holdWake && scene.loaded
+        onTriggered: workPlane.measure(scene.wallpaper)
+    }
+
     onFrameChanged: {
+        workPlane.beginFrame(renderPixelRatio);
+        if (frame && frame.panels.length)
+            EyeCore.EyesPanels.drawPanels({mesh:workPlane,globalAlpha:1}, simulation, frame);
+        workPlane.endFrame();
         const values = frame ? frame.riveInputs : {idlestill: 100};
         riveItem.stateMachineInterface.updateInputs(values);
         riveItem.update();
@@ -36,6 +56,9 @@ Item {
     function advance(delta) {
         // Eyes open only once the vector scene is loaded, so a load stall never
         // lands in the middle of the opening.
+        if (width > 0 && height > 0 && (simulation.width !== width ||
+                simulation.height !== height || simulation.layout.stretchY === 1))
+            simulation.resize(width,height,1,true);
         simulation.wakeHold = holdWake || !loaded;
         const dt = Math.min(delta, 0.064);
         if (simulation.update(dt) && !simulation.paused) {
@@ -79,8 +102,6 @@ Item {
                 property var pane: scene.wallpaper
                 readonly property var f: scene.frame
                 readonly property var p: scene.pose
-                readonly property var w: f ? f.weights : ({})
-                readonly property var a: f ? f.acting : ({})
                 function vec(x,y,z,t) { return Qt.vector4d(x || 0,y || 0,z || 0,t || 0); }
                 function color(rgb) { return rgb ? vec(rgb[0]/255,rgb[1]/255,rgb[2]/255,1) : vec(); }
                 function geometry(side) {
@@ -94,34 +115,44 @@ Item {
                 readonly property vector4d rightLid: vec(rightGeometry.upperBend,rightGeometry.lowerBend,rightGeometry.upperSlope,rightGeometry.lowerSlope)
                 readonly property vector4d leftKnots: vec(p.lu1,p.lu3,p.ld1,p.ld3)
                 readonly property vector4d rightKnots: vec(p.ru1,p.ru3,p.rd1,p.rd3)
-                function field(light) { return vec(light.x,light.y,light.spread,light.height); }
-                readonly property var lumaL: EyeCore.EyesCore.getLight(p,scene.simulation.lightTime,"l")
-                readonly property var lumaR: EyeCore.EyesCore.getLight(p,scene.simulation.lightTime,"r")
-                readonly property var fragments: EyeCore.EyesCore.getLightFragments(p,scene.simulation.flowTime,"l")
-                readonly property vector4d lightL: field(lumaL)
-                readonly property vector4d lightR: field(lumaR)
-                readonly property vector4d fleckA: field(fragments[0])
-                readonly property vector4d fleckB: field(fragments[1])
-                readonly property vector4d strength: vec(lumaL.strength,lumaR.strength,
-                    fragments[0].strength,fragments[1].strength)
+                function field(side,eye) {
+                    if (!f) return {};
+                    const o=f.optics[side];
+                    const g=EyeCore.EyesStage.glassField(eye,o,side);
+                    // Combine fading and arriving windows in linear weights.
+                    let power=0, u=0, v=0, r=0, green=0, b=0;
+                    for (const l of o.incident) {
+                        power+=l.power;
+                        u+=l.u*l.power; v+=l.v*l.power;
+                        r+=l.color[0]*l.power; green+=l.color[1]*l.power; b+=l.color[2]*l.power;
+                    }
+                    const k=1/Math.max(.0001,power);
+                    return {
+                        shift:vec(g.dx,g.dy,g.rim,g.intensity),
+                        band:vec(g.axis,g.slope,g.arc,g.base),
+                        lamp:vec(u*k,v*k,power,g.tilt),
+                        hue:vec(r*k/255,green*k/255,b*k/255,1)
+                    };
+                }
+                readonly property var leftField: field("l",leftGeometry)
+                readonly property var rightField: field("r",rightGeometry)
+                readonly property vector4d shiftL: leftField.shift || vec()
+                readonly property vector4d shiftR: rightField.shift || vec()
+                readonly property vector4d bandL: leftField.band || vec()
+                readonly property vector4d bandR: rightField.band || vec()
+                readonly property vector4d lampL: leftField.lamp || vec()
+                readonly property vector4d lampR: rightField.lamp || vec()
+                readonly property vector4d hueL: leftField.hue || vec()
+                readonly property vector4d hueR: rightField.hue || vec()
                 readonly property vector4d glassBody: color(f && f.body)
                 readonly property vector4d incident: color(f && f.light)
-                readonly property vector4d gaze: vec(p.lightGazeX/40,p.lightGazeY/28,p.propA,p.propB)
                 readonly property vector4d closure: vec(f && f.blink,f && f.rightBlink,
-                    f && f.shear,f && f.riveInputs.accents/100)
+                    f && f.shear,scene.stageScale)
                 readonly property vector4d backdrop: vec(scene.layout.scale/Math.max(1,scene.width),
                     scene.layout.stretchY*scene.layout.scale/Math.max(1,scene.height),
                     scene.layout.centerY/Math.max(1,scene.height),pane ? 1 : 0)
                 readonly property vector4d offset: vec(p.gazeX,p.gazeY*scene.layout.gazeScaleY,
-                    0,f && f.riveInputs.flow/100)
-                readonly property vector4d beats: vec(a.flash,a.pen,a.press,a.link)
-                readonly property vector4d scan: vec(a.output%10,a.scan,a.lock,a.solve)
-                readonly property vector4d work: vec(w.running,w.reading+w.summarizing+w.reviewing,
-                    w.debugging+w.blocked,w.testing)
-                readonly property vector4d actions: vec(w.searching,w.tool,w.retrying,w.saving)
-                readonly property vector4d mood: vec(w.happy+w.complete,w.skill+w.creating,
-                    w.thinking+.6*w.surprised,.67*w.thinking+.53*w.surprised+.26*w.focused)
-                readonly property vector4d pools: vec(w.mcp,w.debugging,w.editing,w.waiting)
+                    1+(f ? f.bounce : 0),1-(f ? f.bounce : 0))
                 fragmentShader: Qt.resolvedUrl("amethyst.frag.qsb")
             }
             fillMode: Rive.RenderSettings.Stretch
@@ -136,8 +167,8 @@ Item {
             transform: Scale {
                 origin.x: riveItem.width / 2
                 origin.y: riveItem.height / 2
-                xScale: (1 + (scene.frame ? scene.frame.bounce : 0)) / scene.renderPixelRatio
-                yScale: (1 - (scene.frame ? scene.frame.bounce : 0)) / scene.renderPixelRatio
+                xScale: scene.stageScale * (1 + (scene.frame ? scene.frame.bounce : 0)) / scene.renderPixelRatio
+                yScale: scene.stageScale * (1 - (scene.frame ? scene.frame.bounce : 0)) / scene.renderPixelRatio
             }
             stateMachineInterface: Rive.RiveStateMachineInput {}
         }

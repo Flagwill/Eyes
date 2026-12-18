@@ -1146,3 +1146,23 @@ body.immersive .immersive-exit:hover {
   box-shadow:none;
 }
 .stage.amethyst .glass:after { opacity:.045; }
+.stage .work-plane { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; transition:opacity .6s; }
+.completion-hidden .work-plane { opacity:0; }
+body.immersive .stage:has(.work-plane) :is(.emotion-caption,.stage-bottom) { display:none; }
+
+/* Keep the lower plane free for the foreground window. */
+body:not(.immersive) .stage:has(.work-plane) .emotion-caption { top:18px; gap:4px; }
+body:not(.immersive) .stage:has(.work-plane) .stage-side {
+  flex-direction:row;
+  top:12px;
+  transform:none;
+}
+.stage:has(.work-plane) .stage-hint { display:none; }
+@media (max-width:840px) {
+  .stage:has(.work-plane) .stage-top { display:none; }
+  body:not(.immersive) .stage:has(.work-plane) .emotion-caption {
+    left:15px;
+    right:124px;
+    align-items:flex-start;
+  }
+}

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Direction, EyeSimulation, EXPRESSIONS, getEyeEdges, getEyeGeometry} from '../eyes.js';
-import {attachAmethyst} from '../amethyst.js';
+import {attachAmethyst, glassField, paintAmethyst} from '../amethyst.js';
+import {StageDirection, scores} from '../eyes.js';
 
 function scene(id, options) {
   const sim = new EyeSimulation({random:()=>.71, ...options});
@@ -124,4 +125,148 @@ test('terminal scroll integrates taps, freezes in reduced motion and resumes wit
   sim.reducedMotion = false;
   const resumed = advance(1);
   assert.ok(resumed.acting.output-hold.acting.output<.1);
+});
+
+function rehearsal(id,options={}) {
+  const sim=new EyeSimulation({random:()=>.71,...options});
+  sim.resize(960,540,1,true);
+  sim.setEmotion(id);
+  const stage=new StageDirection();
+  const step=(frames=1,dt=1/60)=>{
+    let frame;
+    for (let i=0;i<frames;i++) {
+      sim.update(dt);
+      frame=stage.sample(sim,dt);
+    }
+    return frame;
+  };
+  return {sim,step};
+}
+
+test('all 20 scores visit every window, advancing content and lifting the attended plane',()=>{
+  assert.deepEqual(Object.keys(scores).sort(),EyesCore.ACTIVITIES.map(a=>a.id).sort());
+  for (const [id,score] of Object.entries(scores)) {
+    const {step}=rehearsal(id);
+    const seen=new Set();
+    const history=score.cards.map(()=>({min:Infinity,max:0,clock:0}));
+    assert.ok([2,3].includes(history.length));
+    for (let i=0;i<180;i++) {
+      const f=step(1,1/30);
+      if (i<14) continue;
+      assert.equal(f.panels.length,score.cards.length);
+      for (const panel of f.panels) {
+        const item=history[panel.index];
+        assert.ok(panel.clock>item.clock);
+        item.clock=panel.clock;
+        item.min=Math.min(item.min,panel.scale);
+        item.max=Math.max(item.max,panel.scale);
+        if (panel.focus<.72) continue;
+        // On departure the light fades after the eyes have already left.
+        // Count only genuine fixations, with both gaze and focus aligned.
+        if (Math.abs(f.pose.gazeX/32-panel.x)<.34 &&
+            Math.abs(f.pose.gazeY/24-panel.y/136)<.4) seen.add(panel.index);
+        const side=panel.x<0?'l':'r';
+        assert.ok(f.optics[side].incident.some(l=>l.color===panel.color && l.power>.1),id);
+      }
+    }
+    assert.equal(seen.size,history.length,id);
+    assert.ok(history.every(h=>h.max-h.min>.1),id);
+  }
+});
+
+test('eight emotional solos have no work plane, wake preserves the blink and lifts the glass',()=>{
+  for (const {id} of EyesCore.EMOTIONS) {
+    const {sim,step}=rehearsal(id);
+    assert.equal(step(60).panels.length,0);
+    sim.wake();
+    assert.equal(step().blink,1);
+    let opened=false;
+    for (let i=0;i<120;i++) {
+      const f=step();
+      assert.equal(f.blink,sim.lastFrame.blink);
+      assert.equal(f.panels.length,0);
+      if (f.blink<.1 && f.optics.l.lag<-.04) opened=true;
+      for (const side of ['l','r']) {
+        const eye=getEyeGeometry(f.pose,side,f.blink,f.breathe);
+        assert.ok(EyesCore.crystalAperture(eye)>0,id);
+      }
+    }
+    assert.ok(opened,id);
+  }
+});
+
+test('reflection, refraction, caustic and pixel rim move with gaze, lag closure and breathe at rest',()=>{
+  const {sim,step}=rehearsal('idle');
+  const sample=f=>glassField(getEyeGeometry(f.pose,'l',f.blink,f.breathe),f.optics.l,'l');
+  const still=sample(step(80)),breath=sample(step(100));
+  assert.ok(Math.abs(still.intensity-breath.intensity)>.03);
+  assert.ok(Math.abs(still.caustic(.7)-breath.caustic(.7))>.02);
+  sim.look(-1,-.6);
+  const left=sample(step(45));
+  sim.look(1,.6);
+  const right=sample(step(45));
+  assert.ok(left.dx-right.dx>24 && left.dy-right.dy>12);
+  assert.ok(left.rim-right.rim>.25);
+  assert.ok(Math.abs(left.sheen(.6)-right.sheen(.6))>.3);
+  sim.blink();
+  const trace=Array.from({length:26},()=>step());
+  const lag=trace.map(f=>f.optics.l.lag);
+  assert.ok(Math.max(...lag)>.3 && Math.min(...lag)<-.15);
+  const curvature=f=>f.sheen(-1)+f.sheen(1)-2*f.sheen(0);
+  assert.ok(trace.some(f=>Math.abs(curvature(sample(f))-curvature(right))>.22));
+});
+
+test('manual gaze wins, motion settings freeze the content clock and changes keep spring continuity',()=>{
+  const {sim,step}=rehearsal('running');
+  step(58);
+  sim.look(1,-.45);
+  const manual=step(46);
+  assert.ok(manual.panels.find(p=>p.index===1).focus>.6);
+  sim.setActivity('editing');
+  const interrupt=step(1,0);
+  for (const key of ['pose','face','panels','optics']) assert.deepEqual(interrupt[key],manual[key],key);
+  for (const mode of ['autonomous','reducedMotion']) {
+    sim[mode]=mode==='reducedMotion';
+    const held=step(145);
+    const next=step(60);
+    assert.deepEqual(next.panels.map(p=>p.clock),held.panels.map(p=>p.clock));
+    assert.equal(held.optics.l.drift,next.optics.l.drift);
+    sim[mode]=!sim[mode];
+  }
+  assert.equal(rehearsal('editing',{accents:false}).step(120).optics.l.incident.length,0);
+});
+
+// Record actual Canvas commands on each plane separately. Changing the
+// content clock must not affect even one drawing command in the lens.
+function recorder() {
+  const log=[];
+  const target={mesh:null,canvas:{width:960,height:540,hasAttribute:()=>false},globalAlpha:1,
+    getTransform:()=>({a:1,b:0,c:0,d:1,e:480,f:250})};
+  const ctx=new Proxy(target,{get(obj,key) {
+    if (key in obj) return obj[key];
+    return (...args)=>{
+      log.push([key,...args]);
+      if (key.startsWith('create')) return {addColorStop:(...stop)=>log.push(stop)};
+    };
+  }});
+  return {ctx,log};
+}
+
+test('no activity glyphs or window content can be drawn into either lens',()=>{
+  for (const id of Object.keys(scores)) {
+    const {sim,step}=rehearsal(id);
+    const frame=step(60);
+    function paint(panels) {
+      const face=recorder(),stage=recorder();
+      paintAmethyst(face.ctx,sim,{...frame,panels},false,stage.ctx);
+      return {face:face.log,stage:stage.log};
+    }
+    const before=paint(frame.panels);
+    const after=paint(frame.panels.map(p=>({...p,clock:p.clock+.65})));
+    assert.notDeepEqual(after.stage,before.stage,id);
+    assert.deepEqual(after.face,before.face,id);
+    assert.deepEqual(before.face,paint([]).face,id);
+    assert.equal(before.face.filter(([op])=>op==='stroke').length,2,id);
+    assert.ok(!before.face.some(([op])=>['arc','fillText','strokeText','drawImage'].includes(op)),id);
+  }
 });

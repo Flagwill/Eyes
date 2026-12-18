@@ -25,7 +25,9 @@ npm run dev
 
 [八种情绪](http://127.0.0.1:5173/gallery.html?visual=amethyst) 和 [二十种工作状态](http://127.0.0.1:5173/gallery.html?view=activities&visual=amethyst) 支持「只看剪影」和「隐藏名称」。剪影只画同一对眼睑的实心轮廓。去掉 `visual=amethyst` 即回到默认 Rive 预览。
 
-浏览器默认预览和 Plasma 使用同一份 Rive 素材与动作弹簧。浏览器由 Canvas 叠加镜内反射，桌面使用 GPU 着色器采样实际磨砂壁纸。加上 `?visual=amethyst` 可以对照纯 Canvas 版。两条路径的焦散、笔迹与星芒存在细节差异。见 [动作约定](docs/MOTION.md#紫晶表演)。
+浏览器与 Plasma 共用轻玻璃表演和空间舞台。八种情绪和苏醒共用轻玻璃双眼。二十种工作状态各有两到三个悬浮窗。试着在终端、编辑和测试之间切换，观察扫视后窗口的前浮和眼缘的环境映光。眼睛里只画光学层。减少动态效果时保留静态构图。
+
+默认入口和 Plasma 使用 Rive 眼形与表情附属元素。`?visual=amethyst` 用共享样条直接绘制，便于逐帧对照。桌面用 GPU 着色器透射磨砂壁纸，独立的 Qt Quick 场景图节点绘制悬浮窗。见 [动作约定](docs/MOTION.md#紫晶表演)。
 
 KDE 桌面版需要 Plasma 6 Wayland、CMake、Ninja，以及 Qt 6 Base / Declarative / WebSockets / ShaderTools。Arch Linux 可使用：
 
@@ -72,7 +74,7 @@ eyes quit
 
 原生渲染器在已有三角网格上完成向量裁切，把当前素材的清屏与绘制合并为一个颜色通道；仅在实际需要时分配额外混合缓冲。保持 60 FPS 与原生分辨率，默认使用最高 4× 的 MSAA（`EYES_RIVE_MAX_MSAA`，可设为 8 作画质对照）；至少 4× 时省去额外 SMAA 后处理，低采样显卡自动补 SMAA。最新一轮（目标尺寸改用窗口实际 DPR、跳过混合动画的回调扫描、裁切三角网格缓存、仿真去分配）见[渲染开销对比](docs/performance/2026-11-02-render-cost.md)，设计见 [ADR-016](docs/decisions/016-window-ratio-target-and-frame-cpu.md)；MSAA 上限降到 4× 见 [ADR-017](docs/decisions/017-msaa-cap.md)；此前的网格裁切见[网格裁切性能对比](docs/performance/2026-10-30-mesh-clipping.md)与 [ADR-015](docs/decisions/015-preclip-vector-meshes.md)，更早的改进见[通道合并对比](docs/performance/2026-10-30-render-batching.md)。需要进一步降低负载时，可将 Eyes 壁纸的 `AnimationFps` 配置改为 `30` 或更低，支持范围为 20–60。常驻策略见 [ADR-008](docs/decisions/008-demand-driven-resident-rendering.md)。
 
-八种情绪和二十种工作状态共用一张脸。执行命令时，敲击带动双眼里的青色输出加速。编辑时，视线跟着笔尖走，写完退后复看。排错先后缩，再凑近断点，红色光路接通后睁眼确认。MCP 在两眼间传光，创作留下暖金弧线。关闭辅助元素仍保留眼形、姿态和动作节奏。
+八种情绪和二十种工作状态共用一张脸。执行命令时，视线在滚动的青色终端、输出和负载图间切换。编辑时，视线跟着笔尖走，写完退后复看。排错先后缩，再凑近断点，检查修复结果。MCP 在窗口间传光，创作窗留下暖金弧线。关闭辅助元素仍保留眼形、姿态和动作节奏。
 
 调试台按理解、动手、协作、检查、暂停、收尾分组，约 70 秒的工作周期演示覆盖全部工作状态，可随时停止或切换。支持自动眨眼、双眨眼（Shift + 空格）、重播苏醒（`W`）、八方向视线、鼠标跟随、轻点或轻抚双眼互动、活泼程度调节、浅色 / 暮色壁纸、磨砂浓度和沉浸预览。减少动态效果时保留静态神态和道具。
 
@@ -86,7 +88,7 @@ eyes quit
 
 快捷键：`1`–`8` 切换神态；空格眨眼；`W` 重播苏醒；方向键移动视线；`F` 切换沉浸；`Esc` 退出沉浸。系统减少动态效果偏好会关闭自发动作与回弹，保留手动切换和注视。切到后台时暂停画布。
 
-眼面从深靛紫渐变到亮丁香紫，内部叠加随情绪连续混合的上睑垂影、下缘焦散回光与冷暖色温洗染。双带斜向光学反光随眼面一起变形，低对比紫色面光跟随视线。主光根据共享样条定位，随开合和眨眼变形。主光待命时位置固定，两块更淡的小矩形反光同向穿行、交错淡入淡出，单块强度低于 3%；关闭自然动作或减少动态效果时混合回静止姿态。表演与材质见 [docs/MOTION.md](docs/MOTION.md)，引擎选型与限制见 [Rive 决策](docs/decisions/005-rive-performance-runtime.md)。
+眼面保留平整紫色底色，沿上下眼睑之间的样条绘制斜向面光和焦散。转头、注视、呼吸与开合改变壁纸采样位置、光带弯度和方向亮边。开合与光带之间有轻微的弹簧滞后。表演与材质见 [docs/MOTION.md](docs/MOTION.md)，引擎选型与限制见 [Rive 决策](docs/decisions/005-rive-performance-runtime.md)。
 
 光标跟随默认开启。浏览器调试台覆盖整个页面和沉浸模式，包括控制区，只跟踪页面内指针；安装后的桌面版由 KWin 脚本接收全局系统光标，并将坐标映射到每块显示器。视线按眼睛中心映射并平滑限幅，高光略迟于眼形响应，并在眼面范围内明显偏向目标。眼形、间距与轻微倾斜共同辅助注意表达：目标一侧略舒展，另一侧轻收；侧看时略收拢间距，上看时微睁，下看时微眯。形变幅度约为原眼形的几个百分点，并保留当前表情。光标停下后双眼继续注视约 4 秒，随后视线回到当前心情或工作状态自己的表演（思考望向侧上方、阅读逐行扫视）；再次移动时双眼一振、略微睁大，并立刻看回光标。关闭自然动作或减少动态效果时视线一直留在光标上。桌面版保留 KWin 最后一个有效坐标，不因静止超时切回原点。尚未取得有效坐标时保留当前表情的自然视线。浏览器中离开页面后短暂停留再回归。键盘和方向按钮可暂时指定视线，下一次光标移动会恢复跟随。右侧光标按钮可关闭浏览器内跟随。
 
@@ -174,7 +176,10 @@ eyes-core.js                    共享表情、样条几何、弹簧、高光与
 vendor/sentient-eye-engine/      MIT 样条内核移植、许可证与固定上游源码
 gallery.html gallery.js          真实共享引擎的情绪与工作状态对照
 amethyst-acting.js              共享表演、角色配色和 Rive 实时输入
-amethyst.js                     浏览器光学层和纯 Canvas 对照
+amethyst.js                     浏览器轻玻璃、眼睑裁切与画布生命周期
+amethyst-stage.js               共享情绪、视线、光学弹簧和工作窗口编排
+amethyst-panels.js              两端共用的透视窗口、内容和连接脉冲
+desktop/work-plane.cpp          Qt Quick 窗口几何与顶点颜色
 eyes.js                         浏览器画布与生命周期适配
 rive-renderer.js                Rive WASM、共享素材和浏览器绘制适配
 assets/eyes/                    共享 Rive 素材与源码/二进制校验信息
@@ -213,7 +218,7 @@ Rive 运行时采用 MIT 许可，Qt 桥接基于 [basysKom/RiveQtQuickPlugin](h
 
 桌面眼睛在独立目标中默认使用 4× 多重采样（构建选项 `EYES_RIVE_MAX_MSAA` 上限，可设 2、4 或 8），按显卡支持情况回退到 2× 或单采样，并在低于 4× 时补 SMAA。曲线细分精度提高到 4096 单位，最终画面使用线性取样和正确的预乘透明度合成，减少浅弧线和缓慢移动时的台阶、暗边。它不改变 Plasma 整体采样设置。像素回归覆盖全部 28 种姿态的三个亚像素位置，同时检查中间覆盖和最多两物理像素的过渡，保留清晰轮廓。
 
-修改表情或台本后，用官方 Rive CLI 1.7.0 在本地重新生成素材：
+修改表情或台本后，用官方 Rive CLI（本次使用 1.3.0） 在本地重新生成素材：
 
 ```bash
 EYES_RIVE_CLI=/path/to/rive npm run eyes:author
@@ -223,7 +228,7 @@ CLI 和官方编辑器并非本项目所声明的开源运行时；CLI 只用于
 
 接入 [Sentient Eye Engine](https://github.com/Sentient-LabsDev/Sentient-Eye-Engine/tree/42761191371f328361b62b5cfd095aac3f58c33d) 的五点样条形变内核，固定版本并保留 MIT 许可。当前移植范围是曲线与控制点模型；Pygame 窗口、随机抖动、椭圆主体和外围光晕未引入。Eyes 继续提供弹簧、注意力、矩形弯带和曲面材质。
 
-浏览器先加载 `vendor/sentient-eye-engine/rig.js` 再加载共享核心；CMake 将相同的源码和 `amethyst-acting.js` 合并为 QML 使用的 `build/wallpaper-ui/eyes-core.js`。原 `EyeScene.qml` / GLSL 路径保留为共享几何参考与回归对象，产品使用 `RiveEyeScene.qml`。更新样条移植时须遵循 [集成说明](vendor/sentient-eye-engine/README.md)，并重新生成 Rive 素材。
+浏览器先加载 `vendor/sentient-eye-engine/rig.js` 再加载共享核心；CMake 将相同的源码和 `amethyst-acting.js`、`amethyst-stage.js`、`amethyst-panels.js` 合并为 QML 使用的 `build/wallpaper-ui/eyes-core.js`。原 `EyeScene.qml` / GLSL 路径保留为共享几何参考与回归对象，产品使用 `RiveEyeScene.qml`。更新样条移植时须遵循 [集成说明](vendor/sentient-eye-engine/README.md)，并重新生成 Rive 素材。
 
 ## 验证
 

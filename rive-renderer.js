@@ -1,4 +1,4 @@
-import {attachAmethyst,paintAmethyst} from './amethyst.js';
+import {attachAmethyst} from './amethyst.js';
 import Rive from './node_modules/@rive-app/canvas-advanced/canvas_advanced.mjs';
 
 let shared;
@@ -49,8 +49,8 @@ export class RiveRenderer {
     renderer.beginFrame();
     renderer.save();
     // Match the shared immersive layout, including its compressed vertical gaze.
-    const sx=engine.dpr*layout.scale*(1+frame.bounce);
-    const sy=engine.dpr*layout.scale*layout.stretchY*(1-frame.bounce);
+    const sx=engine.dpr*(frame.eyeScale??layout.scale)*(1+frame.bounce);
+    const sy=engine.dpr*(frame.eyeScale??layout.scale)*layout.stretchY*(1-frame.bounce);
     const m=this.matrix;
     m.xx=sx; m.xy=0; m.yx=0; m.yy=sy;
     m.tx=engine.dpr*(layout.centerX+layout.scale*pose.gazeX)-m.xx*280-m.yx*170;
@@ -73,8 +73,9 @@ export class RiveRenderer {
 // Keep Node/QML simulation imports free of browser and WASM initialization.
 export function attachRive(engine,canvas,onReady=()=>{}) {
   // Keep the vector-free proof available for visual comparisons.
+  const preview = new URLSearchParams(location.search).get('visual') === 'amethyst';
   const study = attachAmethyst(engine,canvas);
-  if (new URLSearchParams(location.search).get('visual') === 'amethyst') {
+  if (preview) {
     onReady();
     return study;
   }
@@ -85,7 +86,7 @@ export function attachRive(engine,canvas,onReady=()=>{}) {
     if(renderer) {
       try{
         renderer.draw(engine,study.frame);
-        return paintAmethyst(ctx,engine,study.frame,true);
+        return study.coat(ctx);
       }catch(error){
         renderer.destroy(); renderer=undefined;
         canvas.dataset.renderer='fallback';

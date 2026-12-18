@@ -58,10 +58,19 @@ function slant(weights) {
 
 // The live layer sets absolute eye bounds after blending the authored knots.
 // Reset each property before applying its fraction to avoid feedback at rest.
+// Bake the same softened crown into each authored pose that the stage uses
+// at runtime. The shoulder controls stay live on the reference splines.
+function flattenLids(p,w,work) {
+  const factor=1-.68*(w.idle||0)-.46*(w.surprised||0)-.33*(w.curious||0)-.19*work;
+  for (const side of ['l','r']) {
+    p[side+'uc']*=factor;
+    p[side+'lc']*=factor;
+  }
+}
+
 function controls(frame,p,a) {
   const values = Object.assign({},frame.riveInputs,{
-    sculpt:100,lookx:0,looky:0,reach:a.pen,pressure:a.press,connect:a.link,
-    cheer:a.cheer,flare:a.flash,glass:0,
+    sculpt:100,lookx:0,looky:0,cheer:a.cheer,glass:0,
     propleft:100*clamp(-p.gazeX/40),propright:100*clamp(p.gazeX/40),
     propup:100*clamp(-p.gazeY/28),propdown:100*clamp(p.gazeY/28)
   });
@@ -273,6 +282,6 @@ function reserveHeadroom(pose,m,layout,frame) {
   pose.gazeY += 4*Math.log1p(Math.exp(overflow/4))/layout.gazeScaleY;
 }
 
-return {Direction,dress,slant};
+return {Direction,dress,slant,controls,flattenLids};
 })(typeof EyesCore === 'undefined' ? globalThis.EyesCore : EyesCore);
 if (typeof globalThis !== 'undefined') globalThis.EyesActing = EyesActing;

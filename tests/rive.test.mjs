@@ -3,15 +3,19 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import Rive from '../node_modules/@rive-app/canvas-advanced/canvas_advanced.mjs';
-import {EyeSimulation,EMOTIONS,ACTIVITIES,EXPRESSIONS,Direction} from '../eyes.js';
+import {EyeSimulation,EMOTIONS,ACTIVITIES,EXPRESSIONS,StageDirection,scores} from '../eyes.js';
 
 const runtime=await Rive({wasmBinary:await readFile(new URL('../node_modules/@rive-app/canvas-advanced/rive.wasm',import.meta.url))});
 const bytes=await readFile(new URL('../assets/eyes/eyes.riv',import.meta.url));
 const file=await runtime.load(new Uint8Array(bytes),undefined,false);
 const core=globalThis.EyesCore;
-const getPose=id=>globalThis.EyesActing.dress(core.getPose(id),id);
+function getPose(id) {
+  const pose=globalThis.EyesActing.dress(core.getPose(id),id);
+  globalThis.EyesActing.flattenLids(pose,{[id]:1},scores[id]?1:0);
+  return pose;
+}
 function scene(directed=false) {
-  const direction=directed && new Direction();
+  const direction=directed && new StageDirection();
   const art=file.artboardByName('Eyes');
   const machine=new runtime.StateMachineInstance(art.stateMachineByName('Eyes'),art);
   const inputs={};
@@ -305,7 +309,7 @@ test('actual Rive accessories share the authored poses, paused clock and default
   }finally{current.destroy();}
 });
 
-test('every activity reaches its authored Rive eye shape through interrupted work and blinking props stay independent',()=>{
+test('every activity reaches its authored Rive eye shape through interrupted work and blink is independent of eye scale',()=>{
   const current=scene(),sim=new EyeSimulation({reducedMotion:true});
   sim.follow=false;
   try {
@@ -319,11 +323,10 @@ test('every activity reaches its authored Rive eye shape through interrupted wor
         assert.ok(Math.abs(node.scaleX-pose[side+'w'])<.01,id+' width');
         assert.ok(Math.abs(node.scaleY-pose[side+'h'])<.01,id+' height');
       }
-      const nodes=['nib','signal','comet','sun','dispatch-l','step0'].map(name=>current.art.node(name));
-      const before=nodes.map(node=>[node.x,node.y]);
+      const aperture=current.art.node('l-eye').scaleY;
       sim.blink();current.advance(sim,.05);current.advance(sim,.05);
       assert.ok(current.art.node('l-blink').scaleY<.02);
-      assert.deepEqual(nodes.map(node=>[node.x,node.y]),before);
+      assert.equal(current.art.node('l-eye').scaleY,aperture);
     }
   }finally{current.destroy();}
 });
@@ -333,9 +336,9 @@ test('live Rive bounds, foreground and perspective follow the directed clock',()
   sim.resize(1280,720,1,true);
   sim.follow=false;sim.nextBlink=1000;
   try {
-    for(const [id,part] of Object.entries({editing:'nib',creating:'comet',mcp:'signal',happy:'burst-l'})) {
+    for(const id of ['editing','creating','mcp','happy']) {
       sim.setEmotion(id);
-      const positions=[];
+      const positions=[],visited=new Set();
       for(let i=0;i<8*60;i++) {
         const frame=current.advance(sim,1/60);
         const yaw=core.getPropViewX(frame.pose.gazeX/40),pitch=core.getPropViewY(frame.pose.gazeY/28);
@@ -346,9 +349,12 @@ test('live Rive bounds, foreground and perspective follow the directed clock',()
           assert.ok(Math.abs(eye.scaleY-frame.pose[side+'h']*(1-frame.breathe))<.001,id+' live aperture');
           assert.ok(Math.abs(eye.x-280-frame.pose[side+'x'])<.001,id+' live position');
         }
-        positions.push(current.art.node(part).x);
+        positions.push(id==='happy'?current.art.node('burst-l').x:frame.pose.gazeX);
+        for (const panel of frame.panels)
+          if (panel.owner===id && panel.focus>.6) visited.add(panel.index);
       }
-      assert.ok(Math.max(...positions)-Math.min(...positions)>25,id+' acts with object');
+      assert.ok(Math.max(...positions)-Math.min(...positions)>25,id+' gaze or gesture span');
+      if (scores[id]) assert.equal(visited.size,scores[id].cards.length,id+' visits each panel');
     }
     sim.setPointer(40,-28,true);sim.follow=true;
     for(let i=0;i<180;i++)current.advance(sim,1/60);
@@ -357,7 +363,7 @@ test('live Rive bounds, foreground and perspective follow the directed clock',()
   }finally{current.destroy();}
 });
 
-test('upgraded internal material layers, new accessories and radiant props exist and animate in Rive',()=>{
+test('Rive keeps emotion accessories and optical masks without work symbols',()=>{
   const current=scene(),sim=new EyeSimulation({random:()=>1});
   sim.follow=false;
   try {
@@ -381,8 +387,10 @@ test('upgraded internal material layers, new accessories and radiant props exist
     for(let i=0;i<120;i++)current.advance(sim,1/60);
     assert.ok(current.art.node('accent-sleep-z-tiny').scaleX>0);
 
-    for(const node of ['l-matte','r-matte','nib','stroke','orbit','comet','signal','step0','dispatch-l','burst-r'])
+    for(const node of ['l-matte','r-matte','burst-r'])
       assert.ok(current.art.node(node),node);
+    for(const node of ['nib','stroke','orbit','comet','signal','step0','dispatch-l'])
+      assert.equal(current.art.node(node),null,node);
     for(const design of core.accentDesigns.filter(d=>d.prop))
       assert.equal(current.art.node('accent-'+design.id),null,'retired badge '+design.id);
     assert.equal(current.machine.reportedEventCount(),0);

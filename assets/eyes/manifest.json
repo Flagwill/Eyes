@@ -315,10 +315,6 @@
     "ry",
     "rw",
     "rh",
-    "reach",
-    "pressure",
-    "connect",
-    "flare",
     "cheer",
     "accents",
     "flow",
@@ -336,7 +332,7 @@
     "propup",
     "propdown"
   ],
-  "sourceHash": "456b0cffe1bacdeea87ac19504148ae6e49eed536e2d6414697c2c53b1c0816d",
-  "assetHash": "ed47bc410cceae1ebf3669425c8909af1f3b496ae699d6a80404e542ddf2b6af",
-  "bytes": 474192
+  "sourceHash": "f4ef3695ddc9353fea013e9c5437382217104af8b85a4183d8a020a62474a238",
+  "assetHash": "75e06379d8be3b482a51d70a5fa9bfe10e82f92016a979ed8b73c6b1ca0bd946",
+  "bytes": 449334
 }

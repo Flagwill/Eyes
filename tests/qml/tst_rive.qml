@@ -83,6 +83,7 @@ Item {
         function point(side, u, v, inset) {
             const id = eyes.simulation.emotion;
             const pose = Core.EyesActing.dress(Core.EyesCore.getPose(id),id);
+            Core.EyesActing.flattenLids(pose,{[id]:1},Core.EyesStage.scores[id] ? 1 : 0);
             const eye = Core.EyesCore.getEyeGeometry(pose, side, 0, 0);
             const local = Core.EyesCore.getSurfacePoint(eye, u, v);
             const shear = Core.EyesActing.slant({[id]:1}) * (side==="l" ? 1 : -1);
@@ -144,8 +145,8 @@ Item {
             const image = grabImage(eyes);
             const crown = sample(image, point("l", 0, -.8));
             const base = sample(image, point("l", 0, .8));
-            verify(base.r > crown.r + 40 && base.g > crown.g + 20,
-                "The lower lilac reflection should be distinct from the violet crown");
+            verify(crown.r > base.r + 5 && crown.g > base.g + 5,
+                "The translucent lilac crown should be lighter than the violet base");
             eyes.simulation.reducedMotion = false;
             eyes.simulation.autonomous = true;
             eyes.simulation.setEmotion("happy");
@@ -430,54 +431,62 @@ Item {
                 "Accessories must stay outside the eyelid blink node");
         }
         function test_activity_cues_data() {
-            // Listening and waiting rely entirely on gaze and pose.
-            return Core.EyesCore.ACTIVITIES.filter(e => !["listening","waiting"].includes(e.id))
-                .map(e => ({tag:e.id}));
+            return Core.EyesCore.ACTIVITIES.map(e => ({tag:e.id}));
         }
         function test_activity_cues(data) {
             eyes.simulation.accents=true;
             settle(data.tag);
+            const views=eyes.frame.panels.map(panel =>
+                Core.EyesPanels.project(panel,eyes.simulation,eyes.frame));
+            compare(views.length,Core.EyesStage.scores[data.tag].cards.length);
             const before=grabImage(eyes);
-            background.color="black"; wait(45);
-            const beforeDark=grabImage(eyes);
-            background.color="white";
-            eyes.simulation.accents=false; eyes.advance(1/60); wait(90);
-            const clear=grabImage(eyes), mask=[];
-            let reflected=0;
-            for(let x=-237;x<=237;x+=3) for(let y=-115;y<125;y+=3) {
-                const p=modelPoint(x,y);
-                if(p.x<0 || p.x>=eyes.width-1 || p.y<0 || p.y>=eyes.height-1) continue;
-                const a=sample(before,p),b=sample(clear,p);
-                if(Math.max(Math.abs(a.r-b.r),Math.abs(a.g-b.g),Math.abs(a.b-b.b))<16) continue;
-                if(b.g<225) reflected++;
-                else if (b.r===255 && b.g===255 && b.b===255) mask.push(p);
-            }
-            const foreground=["editing","creating","delegating","planning","mcp","complete","skill"].includes(data.tag);
-            if(!foreground || ["creating","skill","complete"].includes(data.tag))
-                verify(reflected>6,data.tag+" must have visible reflections inside the glass");
-            if (!foreground) {
-                compare(mask.length,0,"Internal imagery must not escape the eyes");
-                return;
-            }
-            verify(mask.length>6,data.tag+" must have a visible foreground gesture");
-            eyes.simulation.accents=true;
             eyes.simulation.blink(); eyes.advance(.05); eyes.advance(.05); wait(90);
             const during=grabImage(eyes);
-            background.color="black"; wait(45);
-            const duringDark=grabImage(eyes);
-            background.color="white";
             eyes.simulation.accents=false; eyes.advance(0); wait(90);
-            const closed=grabImage(eyes);
-            let checked=0;
-            for(const p of mask) {
-                // The closed lid can cross a cheek that was clear when open.
-                if (sample(closed,p).g!==255) continue;
-                const start=sample(before,p).g-sample(beforeDark,p).g;
-                const end=sample(during,p).g-sample(duringDark,p).g;
-                verify(Math.abs(start-end)<4,"Foreground coverage changed at "+p.x+","+p.y);
-                checked++;
+            const clear=grabImage(eyes);
+            for (const view of views) {
+                let marks=0, stable=0;
+                for(let u=8;u<=112;u+=4) for(let v=6;v<=70;v+=4) {
+                    const [x,y]=view.point([u,v]);
+                    if(x<0 || x>=eyes.width-1 || y<0 || y>=eyes.height-1) continue;
+                    const p={x,y}, c=sample(clear,p);
+                    if(Math.min(c.r,c.g,c.b)<254) continue;
+                    const a=sample(before,p), b=sample(during,p);
+                    if(Math.min(a.r,a.g,a.b)>241) continue;
+                    marks++;
+                    if(Math.max(Math.abs(a.r-b.r),Math.abs(a.g-b.g),Math.abs(a.b-b.b))<4) stable++;
+                }
+                verify(marks>12,view.panel.kind+" must render outside the eyes");
+                verify(stable>.95*marks,view.panel.kind+" must stay independent of eyelid closure");
             }
-            verify(checked>6);
+        }
+        function test_terminal_switches_focus() {
+            eyes.simulation.accents=true;
+            eyes.simulation.reducedMotion=false;
+            eyes.simulation.autonomous=true;
+            eyes.simulation.nextBlink=1000;
+            eyes.simulation.setActivity("running");
+            function observe(index) {
+                for(let i=0;i<60;i++) eyes.advance(1/60);
+                wait(90);
+                const frame=eyes.frame;
+                const panel=frame.panels.find(p=>p.index===index);
+                verify(panel.focus>.7 && panel.scale>1);
+                verify(frame.pose.gazeX*panel.x>20);
+                const side=panel.x<0?"l":"r";
+                verify(frame.optics[side].incident.some(l=>l.power>.3 && l.u*panel.x>0));
+                return grabImage(eyes);
+            }
+            const left=observe(0);
+            const view=Core.EyesPanels.project(eyes.frame.panels.find(p=>p.index===0),
+                eyes.simulation,eyes.frame);
+            const right=observe(1);
+            let changed=0;
+            for(let u=8;u<112;u+=4) for(let v=16;v<70;v+=4) {
+                const [x,y]=view.point([u,v]);
+                if(Math.abs(sample(left,{x,y}).g-sample(right,{x,y}).g)>18) changed++;
+            }
+            verify(changed>20,"Terminal pixels must update when gaze moves to the output pane");
         }
         function test_question_fades_through_intermediate_coverage() {
             eyes.simulation.accents=true;

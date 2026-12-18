@@ -88,7 +88,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/RiveResources.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/RiveQuality.cmake)
 qt_add_qml_module(EyesRive URI EyesRive VERSION 1.0 SHARED PLUGIN_TARGET EyesRive
     OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/wallpaper-ui/EyesRive
-    SOURCES ${rive_qt_sources} desktop/rive-settings.h)
+    SOURCES ${rive_qt_sources} desktop/rive-settings.h desktop/work-plane.h desktop/work-plane.cpp)
 # Four coverage samples already give the edge quality Eyes accepts (ADR-017) at
 # half the multisample memory and bandwidth of eight. Set 8 for a quality
 # reference or 2 to force the SMAA fallback; the nearest supported count at or
