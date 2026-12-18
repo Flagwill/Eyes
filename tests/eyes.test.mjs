@@ -1442,3 +1442,99 @@ test('expanded idle phrases, wink head-cock, cursor-speed delight and new access
   assert.ok(sleepyAccents['sleep-z-tiny'].opacity > 0.3);
   assert.ok(happyAccents['star-micro'].opacity > 0.5 && happyAccents['cheek-glow-l'].opacity > 0.15);
 });
+
+test('the refracted contours follow both cubic lids through closure and asymmetric gaze', () => {
+  const { crystalContour, crystalAperture } = globalThis.EyesCore;
+  for (const {id} of EXPRESSIONS) for (const side of ['l', 'r']) {
+    const pose = getAttentionPose(getPose(id), 32, -19);
+    for (const blink of [0, .6, 1]) {
+      const eye = getEyeGeometry(pose, side, blink, 0);
+      const aperture = crystalAperture(eye);
+      assert.ok(aperture > 0 && aperture <= eye.height);
+      for (const [v, sag] of [
+        [.74, .19], [.92, .046], [.96, -.07], [.87, .075], [.87, .11],
+        [.903, .058], [.972, -.015], [.025, -.014], [.84, .122],
+      ]) {
+        const curve = crystalContour(eye, v, sag);
+        for (let i = 0; i <= 40; ++i) {
+          const u = i / 20 - 1;
+          const edges = getEyeEdges(eye, u);
+          assert.ok(aperture <= edges.lower - edges.upper + 1e-8);
+          const expected = edges.upper + (edges.lower - edges.upper)*v + sag*aperture*(1-u*u);
+          const y = globalThis.SentientEyeRig.sample(curve, u);
+          assert.ok(Math.abs(y - expected) < 1e-8, id);
+          assert.ok(y >= edges.upper && y <= edges.lower, id + ' reflection stays inside');
+        }
+      }
+    }
+  }
+});
+
+test('backdrop contrast eases through interruptions independently of the expression', () => {
+  const sim = new EyeSimulation({reducedMotion: true});
+  sim.setEmotion('thinking');
+  for (let i = 0; i < 300; ++i) sim.update(1/60);
+  const original = sim.lastFrame;
+  assert.equal(original.night, 0);
+  for (const luma of [.16, .84, .16]) {
+    sim.backdropLuma = luma;
+    const before = sim.lastFrame.night;
+    assert.equal(sim.update(0).night, before);
+    for (let i = 0; i < 10; ++i) {
+      const previous = sim.lastFrame.night;
+      const {night, pose} = sim.update(1/60);
+      assert.ok(night >= 0 && night <= 1 && Math.abs(night - previous) < .08);
+      assert.equal(pose.lh, original.pose.lh);
+    }
+  }
+  for (let i = 0; i < 240; ++i) sim.update(1/60);
+  assert.equal(sim.lastFrame.night, 1);
+});
+
+test('a new expression changes the drive without kicking the visible recoil spring', () => {
+  const sim = new EyeSimulation();
+  for (const id of ['surprised','editing','happy','sleepy']) {
+    const before = sim.update(1/30).bounce;
+    const velocity = sim.recoil.velocity;
+    sim.setEmotion(id);
+    assert.equal(sim.update(0).bounce, before);
+    assert.equal(sim.recoil.velocity, velocity);
+  }
+});
+
+test('Canvas lenses reuse the pane, with local refraction and a directional pixel rim at each DPR', () => {
+  const sim = new EyeSimulation({reducedMotion:true, accents:false});
+  sim.wallpaper = {width:960, height:600};
+  for (const dpr of [1, 1.4, 2]) {
+    const layout = sim.resize(1600, 1000, dpr, true);
+    sim.update(1/60);
+    const scale = layout.scale*dpr;
+    const samples = [], rims = [];
+    const gradient = () => ({stops:[], addColorStop(at, color) { this.stops.push([at, color]); }});
+    const ctx = {
+      canvas: {width:1600*dpr, height:1000*dpr}, globalAlpha:1,
+      getTransform() { return {a:scale,b:0,c:0,d:scale*layout.stretchY,e:800*dpr,f:430*dpr}; },
+      save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, transform() {},
+      setTransform() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+      bezierCurveTo() {}, closePath() {}, clip() {}, fill() {}, fillRect() {},
+      createLinearGradient:gradient, createRadialGradient:gradient,
+      drawImage(pane, x, y, sw, sh, dx, dy, w, h) {
+        assert.equal(pane, sim.wallpaper);
+        samples.push([sw/(w*scale)*this.canvas.width/pane.width,
+          sh/(h*scale*layout.stretchY)*this.canvas.height/pane.height]);
+      },
+      stroke() {
+        rims.push(this.lineWidth*scale*Math.sqrt(layout.stretchY)/2);
+        const stops = this.strokeStyle.stops;
+        assert.ok(stops.some(([at,c]) => at > 0 && at < .5 && c.endsWith('00')));
+        assert.ok(stops.some(([at,c]) => at > .5 && at < 1 && c.endsWith('00')));
+      },
+    };
+    sim.draw(ctx);
+    assert.equal(samples.length, 4);
+    for (const [x,y] of samples) assert.ok(x > 0 && x < 1 && y > 0 && y < 1);
+    assert.ok(samples[1][1] < samples[0][1]);
+    assert.equal(rims.length, 2);
+    for (const width of rims) assert.ok(width >= .9 && width <= 1.15);
+  }
+});

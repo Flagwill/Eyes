@@ -4,6 +4,9 @@ import {attachRive} from './rive-renderer.js';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const eyes = new Eyes($('#eyes'));
+const amethyst = new URLSearchParams(location.search).get('visual') === 'amethyst';
+stage.classList.toggle('amethyst', amethyst);
+if (amethyst) document.querySelector('a[href*="gallery.html"]').search = '?visual=amethyst';
 let demo = null;
 let temporaryEmotion = null;
 let temporaryToken = 0;
@@ -149,6 +152,60 @@ $('#eyes').addEventListener('click', (event) => {
   triggerPetJoy(1900);
 });
 
+// The preview and both lenses share one frosted image. Bake it only when
+// the preset or frost slider changes, never on the animation clock.
+function renderWallpaper(dark, frost) {
+  const source = document.createElement('canvas');
+  source.width = 1200;
+  source.height = 800;
+  const paint = source.getContext('2d');
+  const gradient = (y, end, colors) => {
+    const g = paint.createLinearGradient(0,y,180,end);
+    colors.forEach(([at,c]) => g.addColorStop(at,c));
+    return g;
+  };
+  paint.fillStyle = gradient(0,800,dark
+    ? [[0,'#0c1230'],[.44,'#433877'],[.7,'#a05c83'],[1,'#421d50']]
+    : [[0,'#97baf2'],[.56,'#fff4ea'],[1,'#f6d4de']]);
+  paint.fillRect(0,0,1200,800);
+  function wave(points, colors) {
+    paint.beginPath();
+    paint.moveTo(0,points[0]);
+    paint.bezierCurveTo(...points.slice(1));
+    paint.lineTo(1200,800);
+    paint.lineTo(0,800);
+    paint.fillStyle = gradient(210,690,colors);
+    paint.fill();
+  }
+  wave([530,480,575,630,32,1200,142],dark
+    ? [[0,'#967da6'],[.33,'#503885'],[.72,'#19224f'],[1,'#131839']]
+    : [[0,'#fff7f1'],[.34,'#dfd8ff'],[.68,'#99b4ed'],[1,'#acbfee']]);
+  // A narrow sunlit ridge makes the change of magnification legible
+  // where the horizon continues behind the upper part of each lens.
+  wave([425,420,510,725,68,1200,175],dark
+    ? [[0,'#ad89be'],[.3,'#d18799'],[.57,'#77466f'],[1,'#272551']]
+    : [[0,'#f7fcff'],[.43,'#fff3e2'],[1,'#d6cbee']]);
+  wave([474,440,530,749,100,1200,205],dark
+    ? [[0,'#512f77'],[.58,'#292051'],[1,'#191838']]
+    : [[0,'#728ddc'],[.43,'#608bd6'],[1,'#b6c0ea']]);
+  wave([392,400,188,720,718,1200,390],dark
+    ? [[0,'#283972'],[.42,'#263465'],[.71,'#11122d'],[1,'#121028']]
+    : [[0,'#97c7fa'],[.38,'#aacbfa'],[.74,'#c2c2ee'],[1,'#e1d3ef']]);
+  wave([810,660,693,850,374,1200,360],dark
+    ? [[0,'#834885'],[.76,'#492e68'],[1,'#1a1837']]
+    : [[0,'#fbd4e6'],[.8,'#f8e1ef'],[1,'#ccc2ed']]);
+
+  const pane = document.createElement('canvas');
+  pane.width = 960;
+  pane.height = 600;
+  const ctx = pane.getContext('2d');
+  ctx.filter = `blur(${frost * .38}px)`;
+  ctx.drawImage(source,-120,-100);
+  $('.wallpaper').replaceChildren(pane);
+  eyes.engine.wallpaper = pane;
+  eyes.engine.backdropLuma = dark ? .16 : .84;
+}
+
 function updateRange(input) {
   const value = Number(input.value);
   $(`#${input.id}-value`).textContent = `${value}%`;
@@ -156,6 +213,10 @@ function updateRange(input) {
   if (input.id === 'energy') eyes.energy = value / 100;
   else {
     const glass = $('#glass');
+    if (amethyst) {
+      renderWallpaper(dusk, value);
+      return;
+    }
     glass.style.backdropFilter = `blur(${value * 0.65}px)`;
     glass.style.webkitBackdropFilter = `blur(${value * 0.65}px)`;
     glass.style.background = dusk ? `rgba(40,32,60,${value * 0.007})` : `rgba(246,244,252,${value * 0.008})`;

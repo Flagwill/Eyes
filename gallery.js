@@ -9,6 +9,13 @@ const activityView = catalog === ACTIVITIES;
 document.querySelector('h1').textContent = activityView ? '二十种工作状态，同一位搭档。' : '八种表情，同一双眼睛。';
 document.querySelector('#catalog').textContent = activityView ? '查看八种情绪' : '查看二十种工作状态';
 document.querySelector('#catalog').href = activityView ? 'gallery.html' : 'gallery.html?view=activities';
+if (new URLSearchParams(location.search).get('visual') === 'amethyst') {
+  for (const link of document.querySelectorAll('nav a')) {
+    const target = new URL(link.href);
+    target.searchParams.set('visual', 'amethyst');
+    link.href = target.href;
+  }
+}
 document.querySelector('#faces').setAttribute('aria-label', activityView ? '工作状态对照' : '情绪对照');
 document.title = activityView ? 'Eyes — 工作状态对照' : 'Eyes — 八种表情对照';
 const scenes = catalog.map((emotion) => {

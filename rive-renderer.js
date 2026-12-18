@@ -72,6 +72,12 @@ export class RiveRenderer {
 
 // Keep Node/QML simulation imports free of browser and WASM initialization.
 export function attachRive(engine,canvas,onReady=()=>{}) {
+  // Explicit Canvas study while the checked-in Rive asset is held for review.
+  if (new URLSearchParams(location.search).get('visual') === 'amethyst') {
+    canvas.dataset.renderer='amethyst';
+    onReady();
+    return;
+  }
   let destroyed=false;
   const original=engine.draw.bind(engine);
   let renderer;

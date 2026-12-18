@@ -106,3 +106,22 @@ test('the native catalog and QML bindings match the authored shared expressions'
   assert.match(qml,/stateMachineInterface\.updateInputs\(values\)/);
   assert.doesNotMatch(qml,/property real \w+: scene\.inputs\./);
 });
+
+test('short work reports show two output beats and a connection after both plugs approach', () => {
+  function run(id, names) {
+    const sim = new EyeSimulation({random: () => .9});
+    sim.setActivity(id);
+    return Array.from({length: 96}, () => {
+      const states = core.getAccentStates(sim.update(1/60).pose);
+      return names.map(name => states['prop-' + name]);
+    });
+  }
+  const rows = run('running', ['terminal-a', 'terminal-b']);
+  const first = rows.findIndex(([a]) => a.opacity > .62);
+  const second = rows.findIndex(([, b]) => b.opacity > .62);
+  assert.ok(first > 0 && second > first + 12);
+  const plugs = run('mcp', ['plug-l', 'plug-r', 'mcp-spark']);
+  const contact = plugs.find(([,,spark]) => spark.opacity > .72);
+  assert.ok(contact && contact[0].x > -28 && contact[1].x < 31);
+  assert.ok(plugs.slice(0, 30).every(([,,spark]) => spark.opacity === 0));
+});

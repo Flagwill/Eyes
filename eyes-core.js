@@ -78,8 +78,8 @@ var EyesCore = (function () {
       lightSpread: 0.76, lightHeight: 0.5,
     },
     curious: {
-      lx: -109, rx: 109, lw: 144, lh: 90, ly: 11,
-      lu: 7, ld: -2.2, luc: 1, llc: -4.5,
+      lx: -109, rx: 109, lw: 144, lh: 83, ly: 14,
+      lu: 10, ld: -2.2, luc: 1, llc: -4.5,
       rw: 152, rh: 139, ry: -3, ru: -4.5, rd: 2.2, ruc: 14.5, rlc: -6.5,
       lu1: 0.4, lu3: 0.4, ld1: 0.5, ld3: 0,
       ru1: 0, ru3: 0, rd1: 0.5, rd3: 0.5,
@@ -88,7 +88,7 @@ var EyesCore = (function () {
       lightHeight: 0.58, lightBias: 0.05,
     },
     thinking: {
-      lw: 150, rw: 150, lh: 52, rh: 86, ly: 22, ry: 8,
+      lw: 150, rw: 150, lh: 52, rh: 91, ly: 22, ry: 8,
       lu: 7.5, ld: -1.2, luc: -11, llc: 3.2,
       ru: 2.5, rd: 0.6, ruc: -4.8, rlc: -1.8,
       lu1: -1.5, lu3: 2.8, ld1: -0.6, ld3: -0.6,
@@ -99,8 +99,8 @@ var EyesCore = (function () {
     },
     focused: {
       lw: 154, rw: 154, lh: 66, rh: 66, lx: -108, rx: 108, ly: 16, ry: 16,
-      lu: 11, ld: -1.2, luc: -9, llc: 3.8,
-      ru: -11, rd: 1.2, ruc: -9, rlc: 3.8,
+      lu: 13, ld: -1.2, luc: -9, llc: 3.8,
+      ru: -13, rd: 1.2, ruc: -9, rlc: 3.8,
       lu1: -0.4, lu3: 1.1, ld1: 0, ld3: -0.3,
       ru1: 1.1, ru3: -0.4, rd1: -0.3, rd3: 0,
       focused: 1, glow: 0.7, lightX: 0, lightY: -0.24,
@@ -128,7 +128,7 @@ var EyesCore = (function () {
       lightSpread: 0.72, lightHeight: 0.38, lightBreath: 0.008,
     },
     confused: {
-      lw: 144, rw: 144, lh: 120, rh: 54, ly: -5, ry: 24,
+      lw: 144, rw: 144, lh: 126, rh: 51, ly: -5, ry: 24,
       lu: -9, ld: 1.4, luc: 11, llc: -3.5,
       ru: -12, rd: 2.2, ruc: -6.5, rlc: 3.2,
       lu1: 1.5, lu3: 1, ld1: 0.5, ld3: 0,
@@ -146,9 +146,9 @@ var EyesCore = (function () {
     reading:{lw:148,rw:148,lh:82,rh:80,ly:18,ry:19,lu:2,ru:-2,luc:-8,ruc:-8,llc:6,rlc:6,gazeX:-10,gazeY:16},
     searching:{lh:120,rh:145,ly:1,ry:-2,gazeX:10,gazeY:2,tilt:-.008},
     creating:{lh:108,rh:120,ly:-5,ry:-9,la:10,ra:10,luc:5,ruc:7,gazeX:7,gazeY:12,tilt:.006},
-    editing:{lh:60,rh:76,ly:21,ry:16,lu:6,ru:-5,luc:-8,ruc:-6,llc:4,rlc:4,gazeX:10,gazeY:17},
-    running:{lh:72,rh:78,ly:15,ry:13,lu:7,ru:-7,gazeX:0,gazeY:15,lx:-110,rx:110},
-    mcp:{lh:104,rh:132,ly:5,ry:-4,lu:2,ru:-1,gazeX:-8,gazeY:12,tilt:.01},
+    editing:{lh:57,rh:81,ly:21,ry:16,lu:6,ru:-5,luc:-8,ruc:-6,llc:4,rlc:4,gazeX:10,gazeY:17},
+    running:{lh:68,rh:73,ly:15,ry:13,lu:7,ru:-7,gazeX:0,gazeY:15,lx:-110,rx:110},
+    mcp:{lh:97,rh:136,ly:5,ry:-4,lu:2,ru:-1,gazeX:-8,gazeY:12,tilt:.01},
     tool:{lh:78,rh:70,ly:13,ry:17,lx:-106,rx:106,gazeX:5,gazeY:7},
     skill:{lh:88,rh:112,ly:9,ry:0,lu:3,ru:-3,luc:2,ruc:6,gazeX:-5,gazeY:15},
     testing:{lh:86,rh:86,ly:11,ry:11,lu:5,ru:-5,luc:-3,ruc:-3,gazeX:-8,gazeY:5},
@@ -353,17 +353,20 @@ var EyesCore = (function () {
     return geometry;
   }
 
-  // Deep royal-indigo crown, vibrant orchid heart and radiant lilac lower catch.
+  // Smoked amethyst. The optical core carries colour, not the highlights.
   var SURFACE_STOPS = [
-    [0, '#552cb5'], [.20, '#7238e0'], [.52, '#924bed'],
-    [.82, '#af64ef'], [1, '#c97bf6'],
+    [0,'#10072e'], [.23,'#19074c',.855], [.56,'#1b0647',.937], [.82,'#2c107b'], [1,'#190853'],
   ];
-  // A silky double-band diagonal reflection in eye-local coordinates. Its
-  // direction stays fixed in the material, even as the gaze moves across it.
+  var ABSORPTION = SURFACE_STOPS.map(function(stop) {
+    return stop.length === 2 ? stop : [stop[0],stop[1] + Math.round(255*stop[2]).toString(16).padStart(2,'0')];
+  });
   var SHEEN_STOPS = [
-    [0, 0], [.16, 0], [.30, 38], [.46, 36], [.55, 0],
-    [.62, 0], [.67, 22], [.73, 0], [.82, 0], [1, 0],
+    [0,0], [.075,115], [.14,245], [.31,0], [1,0],
   ];
+
+  var CROWN_REFLECTION = SHEEN_STOPS.map(function(stop) {
+    return [stop[0], 'rgba(184,206,255,' + stop[1]/255 + ')'];
+  });
 
   // Continuous mood-driven internal amethyst material layer intensities.
   // Shared by Rive baked poses, Canvas fallback, and the GLSL reference.
@@ -381,6 +384,163 @@ var EyesCore = (function () {
         pose.thinking * 0.45 + (pose.activitysearching || 0) * 0.5 +
         (pose.activityplanning || 0) * 0.4),
     };
+  }
+
+  // A cubic stays within its Bezier control hull. Bound the vertical gap
+  // between the lids, including the two handles of each segment, so the
+  // caustic cannot fold over the lower lid when the centre narrows.
+  function crystalAperture(eye) {
+    var gap = eye.height;
+    for (var i = 0; i < 4; ++i) {
+      var upper = eye.upper[i], lower = eye.lower[i];
+      var a = lower[0] - upper[0], b = lower[1] - upper[1];
+      var c = lower[2] - upper[2], d = lower[3] - upper[3];
+      gap = Math.min(gap, a, a+b/3, a+(2*b+c)/3, a+b+c+d);
+    }
+    return Math.max(0, gap);
+  }
+
+  // Interpolate corresponding cubic coefficients for a contour at depth v.
+  // The quadratic sag reaches its maximum at the centre and vanishes at
+  // either edge. Express it in each segment's coordinates, u = (i+t)/2-1.
+  function crystalContour(eye, v, sag) {
+    var curves = [], bend = sag ? sag * crystalAperture(eye) : 0;
+    for (var i = 0; i < 4; ++i) {
+      var a = eye.upper[i], b = eye.lower[i], u = i / 2 - 1;
+      curves.push([
+        a[0] + (b[0]-a[0])*v + bend*(1-u*u),
+        a[1] + (b[1]-a[1])*v - bend*u,
+        a[2] + (b[2]-a[2])*v - bend/4,
+        a[3] + (b[3]-a[3])*v,
+      ]);
+    }
+    return curves;
+  }
+
+  function paintStops(gradient, stops) {
+    for (var stop of stops) gradient.addColorStop(stop[0], stop[1]);
+    return gradient;
+  }
+
+  // Take an offset, slightly magnified sample from the same pane that is
+  // visible behind the eye. The screen transform is the unprojected stage,
+  // so projection of the face carries the sample along with the lens.
+  function transmit(ctx, pane, eye, gaze, night) {
+    if (!pane) return;
+    var m = ctx.getTransform();
+    var x = pane.width / ctx.canvas.width, y = pane.height / ctx.canvas.height;
+    var w = eye.width, h = eye.bottom - eye.top;
+    var sx = m.a * x * .82, sy = m.d * y * .76;
+    var cx = m.e * x - gaze * sx * w * .12;
+    var cy = m.f * y + sy * h * .035;
+    ctx.save();
+    ctx.globalAlpha *= .7;
+    ctx.drawImage(pane, cx-sx*w/2, cy+sy*eye.top, sx*w, sy*h, -w/2, eye.top, w, h);
+    // At grazing incidence the background bends back towards the centre.
+    Rig.trace(ctx, {width:w, upper:crystalContour(eye,.87,.075), lower:eye.lower});
+    ctx.clip();
+    ctx.globalAlpha *= .56 + night*.25;
+    ctx.drawImage(pane, cx-sx*w*.43, cy+sy*eye.top, sx*w*.86, sy*h*.72, -w/2, eye.top, w, h);
+    ctx.restore();
+  }
+
+  function drawCrystal(ctx, simulation, eye, pose, side, blink) {
+    var frame = simulation.lastFrame, night = frame.night;
+    var w = eye.width, h = eye.bottom - eye.top, half = w/2;
+    var gaze = pose.lightGazeX/40, light = getMaterialProfile(pose,side);
+    var open = 1 - blink;
+    // A flat tangent crosses a smiling band. Shorten the focal footprint
+    // as curvature grows, and let the spline-bound rays carry the rest.
+    var arc = 1 - .68*pose.happy;
+    var focus = (side === 'l' ? .045 : -.065) - gaze*.13;
+    transmit(ctx, simulation.wallpaper, eye, gaze, night);
+    // Absorption is strongest at the crown. Keep the centre transmissive
+    // and reserve the high-value colours for the small focal regions below.
+    ctx.save();
+    ctx.globalAlpha *= .84 - night*.31;
+    ctx.fillStyle = paintStops(ctx.createLinearGradient(0,eye.top,0,eye.bottom),ABSORPTION);
+    ctx.fillRect(-half,eye.top,w,h);
+    ctx.restore();
+
+    function lobe(u, v, rx, ry, stops, intensity) {
+      var point = Rig.surfacePoint(eye,u,v);
+      ctx.save();
+      ctx.translate(point.x,point.y);
+      ctx.transform(1,Rig.slope(eye.lower,u,w),0,1,0,0);
+      ctx.scale(rx*w*arc,ry*eye.height);
+      ctx.globalAlpha *= open*intensity;
+      ctx.fillStyle = paintStops(ctx.createRadialGradient(0,0,0,0,0,1),stops);
+      ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    }
+    function facet(from,to,sag,stops,opacity,offset) {
+      var x = w*(offset || 0);
+      ctx.save();
+      ctx.globalAlpha *= opacity*open;
+      ctx.fillStyle = paintStops(ctx.createLinearGradient(x-half,0,x+half,0),stops);
+      Rig.trace(ctx,{width:w,upper:crystalContour(eye,from,sag),lower:crystalContour(eye,to)});
+      ctx.fill();
+      ctx.restore();
+    }
+    // A small denser volume under the top lid separates the glass
+    // from the refracted wallpaper without outlining the unlit sides.
+    ctx.save();
+    ctx.globalAlpha *= open*(.42+light.upperShade*.44);
+    ctx.fillStyle = paintStops(ctx.createLinearGradient(0,eye.top,0,eye.bottom),
+      [[0,'#08032ec4'],[.16,'#0d073700'],[.86,'#12004100'],[1,'#0e003a96']]);
+    ctx.fillRect(-half,eye.top,w,h);
+    ctx.restore();
+    // Preserve the narrow closed silhouette against dark skies as the
+    // specular and caustic terms recede with the opening of the lids.
+    if (night > 0 && blink > 0) {
+      ctx.save();
+      ctx.globalAlpha *= night*blink*blink*.44;
+      ctx.fillStyle = '#8164d4';
+      ctx.fillRect(-half,eye.top,w,h);
+      ctx.restore();
+    }
+    // Internal absorption rises at grazing angles. This falloff is inside
+    // the lens and independent of the pixel-width specular reflection.
+    ctx.save();
+    ctx.globalAlpha *= open;
+    ctx.fillStyle = paintStops(ctx.createLinearGradient(-half,0,half,0),
+      [[0,'#0405265c'],[.014,'#24216631'],[.10,'#1a0a4900'],[.81,'#12033a00'],
+       [.978,'#12033a46'],[1,'#08052473']]);
+    ctx.fillRect(-half,eye.top,w,h);
+    ctx.restore();
+    // Ambient colour from the two sides of the glass, never a white wash.
+    lobe(-.89,-.79,.39,.36,[[0,'#6e77ff'],[1,'#3c4eff00']],.29+night*.15+light.coolWash*.08);
+    lobe(.36+focus*2,.84,.48,.30,[[0,'#9043ff'],[.48,'#6b2effaa'],[1,'#5e10ff00']],
+      .54+light.lowerGlow*.42);
+    lobe(.46+focus*2,.91,.27,.095,[[0,'#edbaff'],[.3,'#c37bff'],[.7,'#a237ff70'],[1,'#841eff00']],
+      .5+light.lowerGlow*.36);
+    lobe(-.92,.83,.13,.19,[[0,'#6551ff'],[1,'#332cff00']],.39+night*.35);
+    drawLight(ctx,simulation,pose,eye,side,simulation.lightTime,blink);
+
+    // Two focused rays converge along the moving lower spline. The top
+    // reflection is a tapered chord of the upper surface, not a diagonal fill.
+    facet(.87,.99,.11,[[0,'#3926f900'],[.17,'#927bff'],[.50,'#4f25ff00'],
+      [.86,'#bb66ff'],[1,'#ea6dff00']],.39*light.lowerGlow,focus*.55);
+    facet(.903,.974,.058,[[0,'#7745ff00'],[.3,'#975cff'],[.75,'#ce99ff'],[1,'#d884ff00']],
+      pose.happy*.68,focus);
+    facet(.972,.972,-.015,[[0,'#633cff00'],[.46,'#813eff00'],[.70,'#f1caff'],
+      [.83,'#df7eff'],[1,'#fc6dff00']],.65+light.warmWash*.21,focus);
+    facet(.025,.028,-.014,CROWN_REFLECTION,.72-light.upperShade*.22,gaze*.08-focus*.3);
+    facet(.84,.965,.122,[[0,'#d75aff00'],[.6,'#6a3eff00'],[.93,'#bc86ff'],[1,'#dd74ff00']],
+      .66*light.lowerGlow,focus*.28);
+
+    // Fresnel glints. Work in physical canvas pixels before the shared
+    // face projection. The clip keeps only the inner half of the stroke.
+    var m = ctx.getTransform();
+    var pixel = 1 / Math.sqrt(Math.abs(m.a*m.d - m.b*m.c));
+    var glint = ctx.createLinearGradient(-half,eye.top,half,eye.bottom);
+    paintStops(glint,[[0,'#ebffff'],[.08,'#b6d8ff'],[.24,'#958bff00'],
+      [.70,'#743fff00'],[.92,'#ffcaff'],[1,'#f8dcff']]);
+    eyePath(ctx,eye);
+    ctx.lineWidth = pixel*2.15;
+    ctx.strokeStyle = glint;
+    ctx.globalAlpha *= open;
+    ctx.stroke();
   }
 
   function eyePath(ctx, geometry) {
@@ -500,19 +660,19 @@ var EyesCore = (function () {
     return beat(age, 0, timing[0], timing[1], timing[2]);
   }
 
-  var SMILE_ENTRY = {bend: 12, lift: -10, leftLift: -1, rightLift: -3, spacing: -3};
+  var SMILE_ENTRY = {bend: 14, lift: -11, leftLift: -1, rightLift: -3, spacing: -3};
 
   function entryMotion(emotion) {
     var result = motionPose();
     var cues = ACTIVITY_SCORES[emotion] ? ACTIVITY_SCORES[emotion].entry : {
       idle: {open: 0.04, lift: -1, upperBend: 0.7},
       happy: SMILE_ENTRY,
-      curious: {open: 0.035, asymmetry: 0.066, rightTension: 3,
+      curious: {open: 0.048, asymmetry: 0.09, rightTension: 3,
         leftTension: -1.2, rightLift: -5, leftLift: 1.5, tilt: 0.01},
       thinking: {open: -0.09, upperBend: -2, lowerBend: 0.6,
         leftTension: -1.3, rightTension: -0.4},
-      focused: {open: -0.065, upperBend: -1.4, lowerBend: 0.45, lift: 1, spacing: -1.5},
-      surprised: {open: 0.065, upperBend: 2.2, lowerBend: -1.8, lift: -2, spacing: 4},
+      focused: {open: -0.09, upperBend: -1.8, lowerBend: 0.45, lift: 1, spacing: -1.5},
+      surprised: {open: 0.08, upperBend: 2.6, lowerBend: -1.8, lift: -2, spacing: 4},
       sleepy: {open: -0.13, lift: 2, upperBend: -0.8, lowerBend: 0.35},
       confused: {asymmetry: -0.05, leftTension: 2, rightTension: -2,
         leftLift: -1, rightLift: 2, tilt: -0.009},
@@ -597,12 +757,13 @@ var EyesCore = (function () {
       {leftLift:-2,upperBend:1},{lift:-2,bend:3,spacing:-1}], gaze:[[5,3],[0,5],[-3,-2]],duration:10.8},
     editing:{entry:{open:-.055,lift:1}, gestures:[{leftLift:2,rightTension:-1.6,tilt:.008},
       {rightLift:3,leftSlope:2.5,tilt:-.009},{open:.12,rightLift:-5}], gaze:[[8,3],[-6,5],[0,-11]],
-      timing:[[.7,.3,.4,.5],[1.8,.3,.45,.55],[4,.4,.65,.8]],duration:7.6},
+      timing:[[.56,.32,.42,.52],[1.51,.36,.42,.6],[4,.4,.65,.8]],duration:7.6},
     running:{entry:{open:-.07,spacing:-1}, gestures:[{open:-.035,rightTension:-.8},
-      {rightLift:-2,open:.06},{lift:1,open:-.02}], gaze:[[-2,2],[4,-2],[-5,3]],duration:10.5},
+      {rightLift:-2,open:.06},{lift:1,open:-.02}], gaze:[[-3,3],[6,-2],[-5,3]],
+      timing:[[.42,.25,.64,.62],[.94,.3,.67,.8],[4.2,.5,.55,1.2]],duration:10.5},
     mcp:{entry:{rightLift:-4,asymmetry:.06,spacing:1.5}, gestures:[{rightLift:-3,rightTension:2,spacing:1},
       {leftLift:-3,leftTension:1.7},{spacing:-1.5,open:-.045}], gaze:[[-7,0],[17,0],[8,-4]],
-      timing:[[1,.4,.6,.9],[1.3,.45,.65,1],[4.7,.55,.6,1]],duration:10.9},
+      timing:[[.46,.32,.66,.9],[.76,.35,.62,1],[4.7,.55,.6,1]],duration:10.9},
     tool:{entry:{open:-.065,spacing:-1.5}, gestures:[{leftLift:1,rightLift:-1,leftSlope:2},
       {leftLift:-1,rightLift:1,rightSlope:-2},{lift:1.5,open:.035}], gaze:[[-3,1],[3,1],[0,-3]],duration:9.6},
     skill:{entry:{open:.09,rightLift:-2}, gestures:[{open:.06,rightTension:2},
@@ -993,9 +1154,9 @@ var EyesCore = (function () {
   function blinkAmount(elapsed, doubleBlink) {
     function pulse(time) {
       if (time < 0 || time > 0.32) return 0;
-      if (time < 0.085) return ease(time / 0.085);
+      if (time < 0.085) return smootherstep(time / 0.085);
       if (time < 0.12) return 1;
-      return 1 - ease((time - 0.12) / 0.2);
+      return 1 - smootherstep((time - 0.12) / 0.2);
     }
     return Math.max(
       pulse(elapsed),
@@ -1027,7 +1188,7 @@ var EyesCore = (function () {
     lean: [0.64, 0.40, 0.20, 0.60], accents: [0.76, 0.60],
     arrive: 0.52, refocus: 1.5, end: 1.9,
     // inhale: share of idle's widened inhale pose mixed in at the widest point.
-    inhale: 0.3, asymmetry: 0.06, breath: 0.014,
+    inhale: 0.34, asymmetry: 0.075, breath: 0.017,
     droopGaze: 13, droopSide: -9, droopNod: 0.05, droopTilt: 0.018,
     glanceX: 3.5, glanceY: -2.5,
     warmFrames: 8, smoothFrame: 0.05, maxStep: 0.04, maxWait: 1.5,
@@ -1064,6 +1225,8 @@ var EyesCore = (function () {
     options = options || {};
     this.emotion = 'idle';
     this.energy = 0.65;
+    this.backdropLuma = .84;
+    this.night = new Spring(0, 95, 20);
     this.autonomous = true;
     this.accents = options.accents !== false;
     this.follow = true;
@@ -1132,6 +1295,7 @@ var EyesCore = (function () {
     var popFrequency = Math.PI * 2 / POP_PERIOD;
     this.pop = new Spring(0, popFrequency * popFrequency + POP_DECAY * POP_DECAY,
       POP_DECAY * 2);
+    this.recoil = new Spring(0, 2700, 92);
     this.saccadeAnchor = { x: 0, y: 0 };
     this.saccadeArmed = true;
     this.pointerRest = { x: 0, y: 0, at: 0 };
@@ -1271,6 +1435,7 @@ var EyesCore = (function () {
       this.fixationAt = naturalTime;
       this.attentionAt = t;
       this.actingClock = 0;
+      this.recoil.value = this.recoil.velocity = 0;
       this.pop.value = 0;
       this.pop.velocity = 0;
     }
@@ -1419,6 +1584,13 @@ var EyesCore = (function () {
       var motion = motionPose();
       for (var channel in motion) motion[channel] = accent[channel] + rest[channel];
       motion.open -= fixation.lid;
+      // A short compression under the incoming expression, then release.
+      if (!waking) {
+        var prepare = beat(emotionAge, 0, .082, .012, .125);
+        motion.open -= prepare * .18;
+        motion.lift += prepare * 4;
+        motion.spacing -= prepare * 2;
+      }
       applyMotion(target, motion, energy);
     }
     if (waking) {
@@ -1453,11 +1625,11 @@ var EyesCore = (function () {
       var leftLidLead = key === 'lh' || key === 'ly';
       var rightLidLead = key === 'rh' || key === 'ry';
       spring.stiffness = attentionPosition ? 280 : orientation ? 105 : lightParameter ? 125
-        : !reduce && rightLidLead ? 178 : 170;
+        : !reduce && rightLidLead ? 194 : 170;
       // Gaze is slightly underdamped (about 1.5% overshoot): eye darts land
       // and settle instead of easing in, without visible wobble.
       spring.damping = reduce ? 34 : attentionPosition ? 27
-        : orientation || lightParameter ? 23 : 25.5 - energy * 0.7;
+        : orientation || lightParameter ? 23 : 25.5 - energy * (leftLidLead || rightLidLead ? 5 : .7);
       values[key] = spring.step(target[key], dt);
     }
 
@@ -1488,8 +1660,9 @@ var EyesCore = (function () {
     var faceLean = this.face.lean.step(Math.max(-LEAN_LIMIT, Math.min(LEAN_LIMIT,
       (body.lean + speedLean + winkLean) * energy + WAKE.breath * wake.lean)), dt);
     if (!reduce) this.lightTime += dt;
-    var pop = this.pop.step(0, dt);
-    var bounce = reduce ? 0 : Math.max(-0.03, Math.min(0.03, pop * (0.3 + energy)));
+    // A kick changes the drive's velocity, never the rendered scale's.
+    var pop = this.recoil.step(this.pop.step(0, dt), dt);
+    var bounce = reduce ? 0 : .03 * Math.tanh(pop * (.3 + energy) / .03);
 
     var motionWeight = Math.max(0, Math.min(1,
       this.performanceMotion.step(alive ? energy : 0, dt)));
@@ -1557,6 +1730,7 @@ var EyesCore = (function () {
     riveInputs.propup = Math.max(0, Math.min(1, -values.gazeY / 28)) * 100;
     riveInputs.propdown = Math.max(0, Math.min(1, values.gazeY / 28)) * 100;
     this.lastFrame = {
+      night: this.night.step(1 - ease((this.backdropLuma - .16) / .68), dt),
       pose: values,
       face: {yaw: faceYaw, pitch: facePitch, lean: faceLean,
         matrix: getFaceMatrix(faceYaw, facePitch, values.tilt, 1 + faceLean)},
@@ -1596,7 +1770,7 @@ var EyesCore = (function () {
       for (var j = 0; j <= 16; ++j) {
         var fraction = j / 16;
         var density = lightDensity(qx, fraction * 2 - 1, light.kind);
-        gradient.addColorStop(fraction, 'rgba(202,166,235,' + (alpha * density) + ')');
+        gradient.addColorStop(fraction, 'rgba(140,97,255,' + (alpha * density) + ')');
       }
       ctx.fillStyle = gradient;
       ctx.fillRect(-projection.width * 0.5, -gradientHeight,
@@ -1607,7 +1781,7 @@ var EyesCore = (function () {
 
   function drawLight(ctx, simulation, pose, geometry, side, time, blink) {
     var light = getLight(pose, time, side);
-    surfaceLight(ctx, geometry, light, light.strength * (1 - blink * 0.85));
+    surfaceLight(ctx, geometry, light, light.strength * (1 - blink) * .57);
     var fragments = getLightFragments(pose, simulation.flowTime || 0, side);
     for (var i = 0; i < fragments.length; ++i) {
       surfaceLight(ctx, geometry, fragments[i], fragments[i].strength * (1 - blink * 0.85));
@@ -1633,6 +1807,7 @@ var EyesCore = (function () {
   var STAR_PATH = [['M',0,-12],['C',1.8,-3.2,3.2,-1.8,12,0],
     ['C',3.2,1.8,1.8,3.2,0,12],['C',-1.8,3.2,-3.2,1.8,-12,0],
     ['C',-3.2,-1.8,-1.8,-3.2,0,-12],['Z']];
+  var STAR_FACET = [polygon([[0,-10],[0,0],[-9,0],[-3,-2]])];
   var QUESTION_HOOK = [['M',-10,-11],['C',-10,-26,13,-27,13,-12],
     ['C',13,-5,5,-3,3,2],['L',3,6],['L',-1,6],['L',-1,1],
     ['C',-1,-5,8,-6,8,-12],['C',8,-21,-6,-21,-6,-11],['Z']];
@@ -1641,10 +1816,10 @@ var EyesCore = (function () {
   var Z_PATH = [['M',-6,-9],['L',6,-9],['L',6,-6],['L',-2,6],
     ['L',6,6],['L',6,9],['L',-6,9],['L',-6,6],['L',2,-6],['L',-6,-6],['Z']];
   var CHEEK_PATHS = [-12,0,12].map(function(x) {
-    var h = x === 0 ? 8 : 6;
-    return polygon([[x+1,-h],[x+7,-h],[x-1,h],[x-7,h]]);
+    var h = x === 0 ? 7.8 : 5.4;
+    return polygon([[x+2,-h],[x+5,-h],[x+4,-h+4],[x-3,h],[x-6,h],[x-5,h-4]]);
   });
-  var CHEEK_GLOW_PATH = [polygon([[-20,-4],[-12,-9],[12,-9],[20,-4],[20,4],[12,9],[-12,9],[-20,4]])];
+  var CHEEK_GLOW_PATH = CHEEK_PATHS;
   var ALERT_LEFT_PATHS = [
     polygon([[-5,-16],[0,-19],[9,-6],[4,-3]]),
     polygon([[-14,-1],[-12,-5],[4,0],[2,4]]),
@@ -1656,12 +1831,12 @@ var EyesCore = (function () {
     });
   });
   var ACCENT_DESIGNS = [
-    {id:'brow-l', color:'#905bdd', colorTop:'#b485fa', colorBottom:'#7640d1', depth:1.8, paths:[BROW_LEFT], highlight:BROW_HIGHLIGHT_LEFT},
-    {id:'brow-r', color:'#905bdd', colorTop:'#b485fa', colorBottom:'#7640d1', depth:1.8, paths:[BROW_RIGHT], highlight:BROW_HIGHLIGHT_RIGHT},
-    {id:'question', color:'#8951e2', colorTop:'#a470f7', colorBottom:'#733dca', paths:[QUESTION_HOOK,QUESTION_DOT]},
+    {id:'brow-l', color:'#905bdd', colorTop:'#ad89ff', colorBottom:'#5322c4', depth:1.8, paths:[BROW_LEFT], highlight:BROW_HIGHLIGHT_LEFT},
+    {id:'brow-r', color:'#905bdd', colorTop:'#ad89ff', colorBottom:'#5322c4', depth:1.8, paths:[BROW_RIGHT], highlight:BROW_HIGHLIGHT_RIGHT},
+    {id:'question', color:'#8951e2', colorTop:'#8c54ff', colorBottom:'#4812b9', depth:1.2, paths:[QUESTION_HOOK,QUESTION_DOT]},
     {id:'question-small', color:'#b280ee', paths:[QUESTION_HOOK,QUESTION_DOT]},
-    {id:'star-main', color:'#9750ee', colorTop:'#c78eff', colorBottom:'#813ee2', paths:[STAR_PATH]},
-    {id:'star-small', color:'#9856ef', colorTop:'#c387ff', colorBottom:'#8143df', paths:[STAR_PATH]},
+    {id:'star-main', color:'#9750ee', colorTop:'#c78eff', colorBottom:'#813ee2', depth:1.1, paths:[STAR_PATH], highlight:STAR_FACET},
+    {id:'star-small', color:'#9856ef', colorTop:'#c387ff', colorBottom:'#8143df', depth:1.1, paths:[STAR_PATH], highlight:STAR_FACET},
     {id:'star-satellite', color:'#e581cf', colorTop:'#ffb3ec', colorBottom:'#d768be', paths:[STAR_PATH]},
     {id:'star-micro', color:'#f28dd8', paths:[STAR_PATH]},
     {id:'curious-spark', color:'#b882ff', paths:[STAR_PATH]},
@@ -1694,25 +1869,26 @@ var EyesCore = (function () {
     {id:'step-a', paths:[bar(-16,9,9,2)], accent:true},
     {id:'step-b', paths:[bar(-4,1,9,2)], accent:true},
     {id:'step-c', paths:[bar(8,-7,9,2)], accent:true},
-    {id:'page', paths:PAGE.concat(LINES), body:PAGE_BODY},
+    {id:'page', paths:PAGE.concat(LINES), body:PAGE_BODY,marks:LINES},
     {id:'search', paths:MAGNIFIER},
     {id:'new-page', paths:PAGE.concat([bar(-8,-1,16,3),bar(-1.5,-7.5,3,16)]),body:PAGE_BODY},
     {id:'create-spark', paths:[STAR_PATH], accent:true},
-    {id:'writing-page', paths:PAGE,body:PAGE_BODY},
+    {id:'writing-page', paths:PAGE,body:PAGE_BODY,marks:[]},
     {id:'ink-a', paths:[bar(-8,-1,15,2.3)], accent:true},
     {id:'ink-b', paths:[bar(-8,6,11,2.3)], accent:true},
-    {id:'pencil', paths:[polygon([[-2,11],[0,3],[17,-16],[22,-11],[5,8]]),
+    {id:'pencil', highlight:[polygon([[0,3],[17,-16],[19,-14],[2,5]]),
+      polygon([[-2,11],[0,3],[5,8]]),polygon([[18,-18],[21,-21],[22,-20],[19,-17]])], paths:[polygon([[-2,11],[0,3],[17,-16],[22,-11],[5,8]]),
       polygon([[18,-18],[21,-21],[26,-16],[23,-13]])]},
     {id:'terminal', paths:[bar(-23,-17,46,3),bar(-23,-14,3,31),bar(20,-14,3,31),bar(-23,14,46,3),
-      bar(-23,-9,46,2),bar(-17,-13,2,2),bar(-12,-13,2,2),
+      bar(-22,-9,44,1),bar(-17,-13,2,2),bar(-12,-13,2,2),
       polygon([[-14,-4],[-5,2],[-14,9],[-16,6],[-10,2],[-16,-1]])],
-      body:[bar(-22,-16,44,32)]},
+      body:[bar(-22,-16,44,32)],highlight:[bar(-22,-16,28,.65)]},
     {id:'terminal-a',paths:[bar(-1,-3,15,2)], accent:true},
     {id:'terminal-b',paths:[bar(-1,4,10,2)], accent:true},
     {id:'terminal-cursor',paths:[bar(-1,9,6,2.2)], accent:true},
     {id:'link', paths:[polygon([[-22,-2],[0,-2],[0,4],[22,4],[22,7],[-3,7],[-3,1],[-22,1]])]},
-    {id:'plug-l',paths:[bar(-6,-8,12,16),bar(6,-4,5,3),bar(6,2,5,3)],body:[bar(-6,-8,12,16)]},
-    {id:'plug-r',paths:[bar(-6,-8,12,16),bar(-11,-4,5,3),bar(-11,2,5,3)],body:[bar(-6,-8,12,16)]},
+    {id:'plug-l',paths:[bar(-6,-8,12,16),bar(6,-4,5,3),bar(6,2,5,3)],body:[bar(-6,-8,12,16)],highlight:[bar(-6,-8,12,2),bar(-6,-6,1.6,6)]},
+    {id:'plug-r',paths:[bar(-6,-8,12,16),bar(-11,-4,5,3),bar(-11,2,5,3)],body:[bar(-6,-8,12,16)],highlight:[bar(-6,-8,12,2),bar(-6,-6,1.6,6)]},
     {id:'mcp-spark', paths:[STAR_PATH], accent:true},
     {id:'wrench', paths:[polygon([[4,-19],[13,-20],[10,-12],[14,-8],[22,-10],[21,-1],[13,4],
       [7,2],[-9,20],[-17,12],[1,-4],[-1,-10]])]},
@@ -1737,8 +1913,16 @@ var EyesCore = (function () {
     {id:'summary', paths:PAGE.concat([bar(-8,-7,16,3),bar(-8,0,12,3),bar(-8,7,8,3)]),body:PAGE_BODY},
   ];
   ACCENT_DESIGNS = ACCENT_DESIGNS.concat(PROP_DESIGNS.map(function(design) {
-    return {id:'prop-'+design.id,color:'#ceb0f2',paths:design.paths,body:design.body,
-      prop:true,accent:Boolean(design.accent),
+    var marks = design.marks;
+    if (design.body === PAGE_BODY) {
+      marks = [polygon([[5,-20],[15,-10],[5,-10]])].concat(marks || design.paths.slice(PAGE.length));
+    } else if (design.id === 'terminal') {
+      marks = design.paths.slice(4);
+    } else if (design.id === 'check') {
+      marks = [];
+    }
+    return {id:'prop-'+design.id,color:'#ceb0f2',paths:design.paths,body:design.body,marks:marks,
+      prop:true,accent:Boolean(design.accent),highlight:design.highlight,
       depth:design.accent || design.id.indexOf('ink-')===0 || /terminal-[ab]|tick/.test(design.id) ? 0 : 3.2};
   }));
   var ACTIVITY_PROPS = {planning:'steps',reading:'page',searching:'search',creating:'new-page',
@@ -1747,7 +1931,7 @@ var EyesCore = (function () {
     blocked:'blocked',retrying:'retry',summarizing:'summary'};
   var PROP_LAYOUTS = {
     page:[0,104,1.35,-.06],search:[118,36,1.35,-.18],
-    'new-page':[82,99,1.3,.08],pencil:[105,87,1.15,-.12],
+    'new-page':[82,99,1.3,.08],pencil:[94,96,1.07,.09],
     terminal:[0,104,1.5,-.025],link:[0,103,1.3,0],wrench:[78,92,1.3,-.12],
     handbook:[0,103,1.4,-.03],check:[0,103,1.3,.04],inspect:[116,38,1.4,-.15],
     review:[0,105,1.35,-.04],save:[0,105,1.4,0],branch:[0,102,1.35,0],
@@ -1794,14 +1978,14 @@ var EyesCore = (function () {
     // Accessories borrow the signed travel of their own lid. The two
     // sides can answer one another without a separate animation clock.
     var query=curious*(-4-pose.ry)+confused*(24-pose.ry);
-    var size=.9+confused*.18+query*.018;
+    var size=1.04+confused*.18+query*.018;
     put('question',214+query*.45,-100+confused*27-query,curious*.8+confused*.84,
       size,size,-confused*.08+query*.024);
     put('question-small',244+query*.3,-62+confused*18-query*.7,confused*.62,
       .62+confused*.05,.62+confused*.05,.16-confused*.06+query*.02);
     var joy=happy*(pose.la-43);
     var liftL=happy*(-6-pose.ly), liftR=happy*(-6-pose.ry);
-    var sparkle=1.36+joy*.04;
+    var sparkle=1.57+joy*.04;
     put('star-main',211+joy*.55,-65-liftR,happy*.84,sparkle,sparkle,joy*.025);
     put('star-small',-210-joy*.5,-34-liftL,happy*.74,.87+liftL*.03,.87+liftL*.03,-joy*.03);
     put('star-satellite',190+joy,-89-liftR*.5,happy*.78,.62,.62,-joy*.02);
@@ -1830,8 +2014,10 @@ var EyesCore = (function () {
     var a=pose.propA, b=pose.propB, c=pose.propC;
     for (var design of PROP_DESIGNS) put('prop-'+design.id,0,104,0);
     function prop(name,weight,x,y,scale,rotation,alpha,sx) {
-      put('prop-'+name,x,y,weight*(alpha===undefined?.8:alpha),
-        scale*(sx===undefined?1:sx),scale,rotation);
+      var rise = 1 - weight;
+      scale *= 1.12 - .24 * rise;
+      put('prop-'+name,x,y + 15*rise,ease(weight)*(alpha===undefined?.85:alpha),
+        scale*(sx===undefined?1:sx),scale,rotation - .10*rise);
     }
     for (var activity of ACTIVITIES) {
       var weight=pose['activity'+activity.id] || 0, name=ACTIVITY_PROPS[activity.id];
@@ -1840,7 +2026,7 @@ var EyesCore = (function () {
       // These are operations on an object: inspect, write, connect and put away.
       // Their cues are the eye gestures themselves, never a second timeline.
       if (name==='search'||name==='inspect') { x-=a*5; y-=a*12-b*3; angle+=a*.12-b*.09; scale*=(1+a*.10); }
-      else if (name==='pencil') { x+=a*12-b*9; y+=a*3+b*7-c*9; angle+=a*.2-b*.15; }
+      else if (name==='pencil') { x+=a*16+b*8; y+=a*2+b*14-c*8; angle+=a*.22-b*.12; }
       else if (name==='new-page') { y-=a*7+c*3; angle-=a*.1; }
       else if (name==='wrench') { angle+=a*.22-b*.18; y+=a*2-b*2; }
       else if (name==='handbook') { angle+=a*.05-b*.04; }
@@ -1857,30 +2043,31 @@ var EyesCore = (function () {
       } else if (activity.id==='creating') {
         prop('create-spark',weight,106+a*4,74-a*10-c*4,.48+a*.35+c*.2,a*.35,.35+a*.35+c*.25);
       } else if (activity.id==='editing') {
-        prop('writing-page',weight,96,105,1.35,.03);
-        prop('ink-a',weight,96,105,1.35,.03,.18+a*.65);
-        prop('ink-b',weight,96,105,1.35,.03,.16+b*.65);
+        prop('writing-page',weight,96,110,1.35,.03);
+        prop('ink-a',weight,96,110,1.35,.03,.30+a*.80);
+        prop('ink-b',weight,96,110,1.35,.03,.26+b*.85);
       } else if (activity.id==='running') {
-        prop('terminal-a',weight,x,y,scale,angle,.22+a*.6);
-        prop('terminal-b',weight,x,y,scale,angle,.18+b*.65);
-        prop('terminal-cursor',weight,x+a*9+b*6,y,scale,angle,.28+Math.abs(a-b)*.25+c*.45);
+        prop('terminal-a',weight,x,y,scale,angle,.34+a*.7);
+        prop('terminal-b',weight,x,y,scale,angle,.28+b*.7);
+        prop('terminal-cursor',weight,x+a*17+b*9,y,scale,angle,.54+Math.abs(a-b)*.36+c*.3);
       } else if (activity.id==='mcp') {
         prop('plug-l',weight,-34+a*13,100,1.3,-.06+a*.06);
         prop('plug-r',weight,34-b*13,106,1.3,.06-b*.06);
-        prop('mcp-spark',weight,0,103,.45+(a+b)*.45,(a-b)*.4,Math.min(.85,(a+b)*.48+c*.4));
-        states['prop-link'].opacity*=.38+(a+b)*.42;
+        var contact = ease((a + b - .55) / .71);
+        prop('mcp-spark',weight,0,103,.5+contact*.68,(a-b)*.4,.85*contact+c*.4);
+        states['prop-link'].opacity*=.55+contact*.45;
       } else if (activity.id==='skill') {
         prop('turn-page',weight,0,103,1.4,-.03+a*.08,.55,1-a*.7+b*.12);
       } else if (activity.id==='testing') {
-        prop('tick',weight,x,y+2-c*2,scale,angle,.24+(a+b+c)*.35);
+        prop('tick',weight,x,y+2-c*2,scale,angle,.64+(a+b+c)*.24);
       } else if (activity.id==='saving') {
-        prop('save-arrow',weight,0,94+a*11+b*3,1.3,0,.7-c*.3);
+        prop('save-arrow',weight,0,94+a*11+b*3,1.3,0,.84-c*.3);
       }
     }
     return states;
   }
 
-  function drawAccents(ctx, pose) {
+  function drawAccents(ctx, pose, night) {
     var states=getAccentStates(pose);
     function trace(paths) {
       ctx.beginPath();
@@ -1897,7 +2084,6 @@ var EyesCore = (function () {
       var state=states[design.id];
       if (state.opacity<.0001) continue;
       ctx.save();
-      ctx.fillStyle=design.color || '#b08add';
       ctx.globalAlpha*=state.opacity;
       if (design.prop) {
         for (var view of [getPropViewY(pose.gazeY/28),getPropViewX(pose.gazeX/40)]) {
@@ -1907,35 +2093,64 @@ var EyesCore = (function () {
       ctx.translate(state.x,state.y);
       ctx.rotate(state.rotation);
       ctx.scale(state.scaleX,state.scaleY);
+      var brow = design.id.startsWith('brow-');
+      var cheek = design.id.startsWith('cheek-');
+      var inlay = design.accent && !['prop-save-arrow','prop-create-spark'].includes(design.id);
+      var width = brow ? 50 : design.prop ? 20 : 10;
+      var height = brow ? 8 : design.prop ? 18 : 12;
+      var angleX = brow ? width : width*.36;
+      var tint = function(stops) {
+        return paintStops(ctx.createLinearGradient(-angleX,-height,angleX,height),stops);
+      };
       if (design.depth) {
-        ctx.save();ctx.translate(design.depth,design.depth*1.25);
-        ctx.fillStyle=design.prop?'#4f2e7a':'#5e3892';trace(design.body || design.paths);ctx.restore();
+        ctx.save();
+        var depth = design.depth * .56;
+        ctx.translate(depth*(.8-pose.gazeX/80),depth);
+        ctx.globalAlpha *= .78;
+        ctx.fillStyle = tint([[0,'#1b103c'],[.65,'#180938'],[1,'#6a3cd9']]);
+        trace(design.body || design.paths);
+        ctx.restore();
       }
       if (design.body) {
-        ctx.save();ctx.globalAlpha*=.62;
-        var surface=ctx.createLinearGradient(-24,-24,24,24);
-        surface.addColorStop(0,'#a173d9');surface.addColorStop(1,'#7046ab');
-        ctx.fillStyle=surface;trace(design.body);ctx.restore();
-      }
-      if (design.accent) {
-        var accentFill=ctx.createLinearGradient(0,-16,0,16);
-        accentFill.addColorStop(0,'#ffb5ec');accentFill.addColorStop(1,'#d174ff');
-        ctx.fillStyle=accentFill;
-      } else if (design.prop) {
-        var bevel=ctx.createLinearGradient(0,-22,0,22);
-        bevel.addColorStop(0,'#f0e2ff');bevel.addColorStop(1,design.color);
-        ctx.fillStyle=bevel;
-      } else if (design.colorTop && design.colorBottom) {
-        var tone=ctx.createLinearGradient(0,-14,0,14);
-        tone.addColorStop(0,design.colorTop);tone.addColorStop(1,design.colorBottom);
-        ctx.fillStyle=tone;
-      }
-      trace(design.paths);
-      if (design.highlight) {
-        ctx.save();ctx.globalAlpha*=.38;
-        ctx.fillStyle='#eedcff';
-        trace(design.highlight);
+        // The backing is smoked glass. Etched marks sit on its front face.
+        ctx.fillStyle = tint([[0,'#524491'],[.25,'#21144b'],[.79,'#351675'],[1,'#8551ed']]);
+        trace(design.body);
+        ctx.save();
+        ctx.lineWidth = .6;
+        ctx.strokeStyle = tint([[0,'#dbeaff'],[.38,'#807aff00'],[.72,'#9280ff00'],[1,'#dea8ff']]);
+        ctx.stroke();
         ctx.restore();
+      }
+      if (cheek) {
+        ctx.fillStyle = tint([[0,'#ffc4ef'],[.28,'#b7428d'],[.72,'#e674b3'],[1,'#ffc0e4']]);
+      } else if (brow) {
+        ctx.fillStyle = tint([[0,'#453088'],[.31,'#180938'],[.82,'#2c1266'],[1,'#7744da']]);
+      } else if (design.id === 'prop-pencil' || design.id === 'prop-search' || design.id === 'prop-inspect') {
+        ctx.fillStyle = tint([[0,'#5b3fb0'],[.35,'#9868f2'],[.58,'#c0bdff'],[.78,'#7651eb'],[1,'#341658']]);
+      } else if (inlay) {
+        ctx.fillStyle = tint([[0,'#9bcfff'],[.57,'#f3ddff'],[1,'#c192ff']]);
+      } else if (design.body && design.marks) {
+        ctx.fillStyle = tint([[0,'#eeeaff'],[.54,'#bcacff'],[1,'#9074ea']]);
+      } else {
+        ctx.fillStyle = tint([[0,'#b9caff'],[.12,'#6756db'],[.36,'#26105a'],
+          [.7,'#40208d'],[.93,'#9958ff'],[1,'#deacff']]);
+      }
+      trace(design.marks || design.paths);
+      if (cheek || brow || design.id.startsWith('star-') || design.id.startsWith('question')) {
+        ctx.strokeStyle = tint([[0,'#e7f9ff'],[.32,'#c3dbff00'],[.75,'#c680ff00'],[1,'#ffb8f1']]);
+        ctx.lineWidth = brow ? .32 : .48;
+        ctx.stroke();
+      }
+      if (night && !inlay && !cheek && !design.marks) {
+        ctx.save();
+        ctx.globalAlpha *= .48*night;
+        ctx.fillStyle = tint([[0,'#b4deff'],[.48,'#794bed'],[1,'#deaaff']]);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (design.highlight) {
+        ctx.fillStyle = design.id === 'prop-pencil' ? '#e5eaff' : tint([[0,'#f3ffff'],[.56,'#c6caff9a'],[1,'#b77bff00']]);
+        trace(design.highlight);
       }
       ctx.restore();
     }
@@ -1966,68 +2181,14 @@ var EyesCore = (function () {
       ctx.translate(pose[side + 'x'], pose[side + 'y'] + geometry.offsetY);
       ctx.rotate(pose[side + 'r']);
       eyePath(ctx, geometry);
-      var surface = ctx.createLinearGradient(0, geometry.top, 0, geometry.bottom);
-      for (var stop of SURFACE_STOPS) surface.addColorStop(stop[0], stop[1]);
-      ctx.fillStyle = surface;
-      ctx.fill();
-      ctx.save();
       ctx.clip();
-      var material = getMaterialProfile(pose, side);
-      if (material.coolWash > 0.002) {
-        ctx.save();
-        ctx.globalAlpha *= material.coolWash * 0.14;
-        var cool = ctx.createLinearGradient(0, geometry.top, 0, geometry.bottom);
-        cool.addColorStop(0, '#6a4df5'); cool.addColorStop(1, '#a97bff');
-        ctx.fillStyle = cool;
-        ctx.fillRect(-geometry.width * 0.6, geometry.top, geometry.width * 1.2, geometry.bottom - geometry.top);
-        ctx.restore();
-      }
-      if (material.warmWash > 0.002) {
-        ctx.save();
-        ctx.globalAlpha *= material.warmWash * 0.14;
-        var warm = ctx.createLinearGradient(0, geometry.top, 0, geometry.bottom);
-        warm.addColorStop(0, '#c06ff4'); warm.addColorStop(1, '#f499dd');
-        ctx.fillStyle = warm;
-        ctx.fillRect(-geometry.width * 0.6, geometry.top, geometry.width * 1.2, geometry.bottom - geometry.top);
-        ctx.restore();
-      }
-      if (material.lowerGlow > 0.002) {
-        var glowCenter = Rig.surfacePoint(geometry, 0, 0.34);
-        var glowRx = geometry.width * 0.56, glowRy = Math.max(8, (geometry.bottom - geometry.top) * 0.44);
-        ctx.save();
-        ctx.translate(glowCenter.x, glowCenter.y);
-        ctx.scale(1, glowRy / glowRx);
-        var bounceGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, glowRx);
-        bounceGlow.addColorStop(0, 'rgba(235,176,255,' + (0.20 * material.lowerGlow) + ')');
-        bounceGlow.addColorStop(0.52, 'rgba(218,148,255,' + (0.09 * material.lowerGlow) + ')');
-        bounceGlow.addColorStop(1, 'rgba(210,136,255,0)');
-        ctx.fillStyle = bounceGlow;
-        ctx.fillRect(-glowRx, -glowRx, glowRx * 2, glowRx * 2);
-        ctx.restore();
-      }
-      if (material.upperShade > 0.002) {
-        var shadeHeight = Math.max(4, (geometry.bottom - geometry.top) * 0.44);
-        var shade = ctx.createLinearGradient(0, geometry.top, 0, geometry.top + shadeHeight);
-        shade.addColorStop(0, 'rgba(46,19,108,' + (0.28 * material.upperShade) + ')');
-        shade.addColorStop(1, 'rgba(46,19,108,0)');
-        ctx.fillStyle = shade;
-        ctx.fillRect(-geometry.width * 0.6, geometry.top, geometry.width * 1.2, shadeHeight);
-      }
-      ctx.save();
-      ctx.scale(geometry.width, geometry.height);
-      var sheen = ctx.createLinearGradient(-.6, -.18, .4, .18);
-      for (var band of SHEEN_STOPS) sheen.addColorStop(band[0], 'rgba(232,211,255,' + band[1]/255 + ')');
-      ctx.fillStyle = sheen;
-      ctx.fillRect(-.5, geometry.top/geometry.height, 1, (geometry.bottom-geometry.top)/geometry.height);
-      ctx.restore();
-      drawLight(ctx, this, pose, geometry, side, this.lightTime, blink);
-      ctx.restore();
+      drawCrystal(ctx, this, geometry, pose, side, blink);
       ctx.restore();
     }
     if (this.accents) {
       ctx.save();
       ctx.globalAlpha *= frame.accents;
-      drawAccents(ctx, pose);
+      drawAccents(ctx, pose, frame.night);
       ctx.restore();
     }
     ctx.restore();
@@ -2062,6 +2223,8 @@ var EyesCore = (function () {
     surfaceStops: SURFACE_STOPS,
     sheenStops: SHEEN_STOPS,
     getMaterialProfile: getMaterialProfile,
+    crystalContour: crystalContour,
+    crystalAperture: crystalAperture,
     eyePath: eyePath,
     getLight: getLight,
     getLightGeometry: getLightGeometry,

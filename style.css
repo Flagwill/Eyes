@@ -1135,3 +1135,14 @@ body.immersive .immersive-exit:hover {
     transition:none!important;
   }
 }
+
+/* Frost and the eye lenses sample the same cached wallpaper. */
+.stage.amethyst .wallpaper canvas { width:100%; height:100%; display:block; }
+.stage.amethyst .wallpaper,.stage.amethyst .glass { will-change:transform; }
+.stage.amethyst .glass {
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  background:transparent;
+  box-shadow:none;
+}
+.stage.amethyst .glass:after { opacity:.045; }
