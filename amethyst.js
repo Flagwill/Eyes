@@ -1,4 +1,4 @@
-import {Direction} from './amethyst-acting.js';
+import {Direction} from './eyes.js';
 
 const core = globalThis.EyesCore;
 const rgb = (color, alpha = 1) => 'rgba('+color.join(',')+','+alpha+')';
@@ -328,14 +328,15 @@ function stage(ctx,frame) {
   core.drawAccents(ctx,bare,night);
 }
 
-export function paintAmethyst(ctx,engine,frame) {
+export function paintAmethyst(ctx,engine,frame,coating=false) {
   if (!frame) return;
   const {pose} = frame, {layout,dpr} = engine;
   const silhouette = ctx.canvas.hasAttribute('data-silhouette');
   core.applyFaceProjection(ctx.canvas,{layout,lastFrame:frame});
   ctx.save();
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,engine.width,engine.height);
+  if (coating) ctx.globalCompositeOperation = 'source-atop';
+  else ctx.clearRect(0,0,engine.width,engine.height);
   ctx.translate(layout.centerX+layout.scale*pose.gazeX,
     layout.centerY+layout.scale*layout.stretchY*pose.gazeY*layout.gazeScaleY);
   ctx.scale(layout.scale*(1+frame.bounce),layout.scale*layout.stretchY*(1-frame.bounce));
@@ -345,8 +346,7 @@ export function paintAmethyst(ctx,engine,frame) {
     ctx.save();
     ctx.translate(pose[side+'x'],pose[side+'y']+eye.offsetY);
     ctx.rotate(pose[side+'r']);
-    const w = frame.weights;
-    const shear = .14*w.focused+.105*w.running-.09*w.blocked+.08*w.searching;
+    const shear = frame.shear;
     ctx.transform(1,0,(side==='l'?1:-1)*shear*(1-blink),1,0,0);
     if (silhouette) {
       core.eyePath(ctx,eye);
@@ -357,7 +357,7 @@ export function paintAmethyst(ctx,engine,frame) {
     }
     ctx.restore();
   }
-  if (engine.accents && !silhouette) layer(ctx,frame.accents,()=>stage(ctx,frame));
+  if (!coating && engine.accents && !silhouette) layer(ctx,frame.accents,()=>stage(ctx,frame));
   ctx.restore();
 }
 
@@ -372,7 +372,7 @@ export function attachAmethyst(engine,canvas) {
   };
   engine.draw = ctx => paintAmethyst(ctx,engine,frame);
   canvas.dataset.renderer = 'amethyst';
-  return {destroy() {
+  return {get frame() { return frame; },destroy() {
     engine.update = update;
     engine.draw = draw;
     canvas.style.removeProperty('transform');

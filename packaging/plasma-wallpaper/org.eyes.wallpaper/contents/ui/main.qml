@@ -210,6 +210,7 @@ WallpaperItem {
         opacity: root.reveal
         sourceComponent: RiveEyeScene {
             simulation: root.simulation
+            wallpaper: frostCache
             holdWake: !root.frostSettled
             Component.onCompleted: {
                 root.resizeEngine();

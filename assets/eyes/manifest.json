@@ -39,25 +39,25 @@
       "id": "creating",
       "base": "curious",
       "group": "动手",
-      "name": "新点子落纸",
+      "name": "画一道星轨",
       "short": "创建",
-      "description": "一张新纸，一个想法，开始创造！"
+      "description": "先在心里绕一圈，再把新点子画出来。"
     },
     {
       "id": "editing",
       "base": "focused",
       "group": "动手",
-      "name": "埋头改一改",
+      "name": "添上一笔",
       "short": "编辑",
-      "description": "这里添一笔，那里改一点，再仔细看看。"
+      "description": "顺着笔尖走，停一下，退后看看。"
     },
     {
       "id": "running",
       "base": "focused",
       "group": "动手",
-      "name": "盯住小终端",
+      "name": "追着输出跑",
       "short": "跑命令",
-      "description": "命令出发，盯住输出，等它带回消息。"
+      "description": "敲几下，等一等，新的几行刚刚跳出来。"
     },
     {
       "id": "mcp",
@@ -71,17 +71,17 @@
       "id": "tool",
       "base": "focused",
       "group": "协作",
-      "name": "拿出小扳手",
+      "name": "对准工具",
       "short": "调工具",
-      "description": "找到合适的工具，认真拧好这一小步。"
+      "description": "对准了，让工具试一试。"
     },
     {
       "id": "skill",
       "base": "thinking",
       "group": "协作",
-      "name": "翻开拿手好戏",
+      "name": "拿手好戏",
       "short": "用 skill",
-      "description": "翻开小手册，这一招我会！"
+      "description": "想起来了，这一招让我来！"
     },
     {
       "id": "testing",
@@ -111,9 +111,9 @@
       "id": "saving",
       "base": "focused",
       "group": "收尾",
-      "name": "稳稳收进盒子",
+      "name": "收好这一份",
       "short": "保存",
-      "description": "收好这一份成果，轻轻放稳。"
+      "description": "一层一层叠好，轻轻放稳。"
     },
     {
       "id": "delegating",
@@ -305,6 +305,21 @@
     "completeentry",
     "completefollow",
     "completeresolve",
+    "glass",
+    "sculpt",
+    "lx",
+    "ly",
+    "lw",
+    "lh",
+    "rx",
+    "ry",
+    "rw",
+    "rh",
+    "reach",
+    "pressure",
+    "connect",
+    "flare",
+    "cheer",
     "accents",
     "flow",
     "flowphase",
@@ -321,7 +336,7 @@
     "propup",
     "propdown"
   ],
-  "sourceHash": "3b41ca3e9a2c9c21a65ff768227716dd807427a8ae1ad80ff4c1a53c329b5e83",
-  "assetHash": "ea45d60351db73d36045b2bc6055f6c32a7453c4cbbcaf475635ff6447c7207e",
-  "bytes": 753944
+  "sourceHash": "456b0cffe1bacdeea87ac19504148ae6e49eed536e2d6414697c2c53b1c0816d",
+  "assetHash": "ed47bc410cceae1ebf3669425c8909af1f3b496ae699d6a80404e542ddf2b6af",
+  "bytes": 474192
 }

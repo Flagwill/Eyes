@@ -80,6 +80,9 @@ export XDG_STATE_HOME="$runtime_root/state"
 mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" \
   "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 chmod 700 "$XDG_RUNTIME_DIR"
+# Keep the real desktop's icons and filenames out of captured test images.
+mkdir -p "$runtime_root/Desktop"
+printf 'XDG_DESKTOP_DIR="%s/Desktop"\n' "$runtime_root" > "$XDG_CONFIG_HOME/user-dirs.dirs"
 
 # 截图必须落在运行时目录之外，否则 cleanup 会把它一起删掉。
 if [[ -z "$capture_dir" ]]; then
@@ -387,6 +390,30 @@ if [[ ! -f "$desktop_config" ]]; then
   write_desktop_config
 fi
 
+# A mounted but disconnected plugin never loads Rive. Give the nested
+# session its own visible host. Only wallpaper_call may change this rig's
+# wallpaper. Refuse to connect the rig to an existing desktop's bridge.
+if ! python3 -c 'import socket; socket.create_server(("127.0.0.1",38271)).close()'; then
+  log "请先停止真实 Eyes 宿主，测试需要独占本机桥接端口"
+  exit 1
+fi
+start_group host env EYES_DISABLE_WALLPAPER_GUARD=1 "$project_root/build/eyes-desktop"
+wait_for 10 "Eyes socket" test -S "$XDG_RUNTIME_DIR/eyes.sock" || exit 1
+timeout 5 python3 - "$XDG_RUNTIME_DIR/eyes.sock" <<'PYTHON'
+import json
+import socket
+import sys
+
+with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+    client.settimeout(3)
+    client.connect(sys.argv[1])
+    client.sendall(b"activity running\n")
+    client.shutdown(socket.SHUT_WR)
+    response = json.loads(client.makefile("rb").readline())
+    if not response.get("ok"):
+        raise RuntimeError("host did not accept the rig activity")
+PYTHON
+
 for cycle in $(seq 1 "$cycles"); do
   log "=== 循环 $cycle/$cycles：基线（挂载前）==="
   set_baseline_wallpaper || { log "设置基线壁纸失败"; exit 1; }
@@ -403,6 +430,11 @@ for cycle in $(seq 1 "$cycles"); do
   else
     log "等待壁纸加载证据超时，截图可能拍不到新壁纸"
   fi
+  wait_for_log 12 "Eyes Rive wallpaper loaded" "$runtime_root/plasmashell.log" || {
+    log "实际 Plasma 未能加载 Rive 场景"
+    exit 1
+  }
+  grep -E 'Eyes (GPU|Rive) wallpaper loaded' "$runtime_root/plasmashell.log" | tail -2
   sleep 3
   capture "$capture_dir/$capture_stamp-cycle${cycle}-mounted.png" || {
     log "截图失败：会话可能已经死亡，终止 rig"

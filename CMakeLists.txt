@@ -36,13 +36,14 @@ configure_file(${EYES_WALLPAPER_UI}/EyeScene.qml wallpaper-ui/EyeScene.qml COPYO
 configure_file(${EYES_WALLPAPER_UI}/RiveEyeScene.qml wallpaper-ui/RiveEyeScene.qml COPYONLY)
 configure_file(${EYES_WALLPAPER_UI}/AnimationClock.qml wallpaper-ui/AnimationClock.qml COPYONLY)
 configure_file(assets/eyes/eyes.riv wallpaper-ui/eyes.riv COPYONLY)
-# QML imports a single classic script; browsers load the same two sources in order.
+# QML imports a single classic script; browsers load the same sources in order.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    eyes-core.js vendor/sentient-eye-engine/rig.js)
+    eyes-core.js amethyst-acting.js vendor/sentient-eye-engine/rig.js)
 file(READ vendor/sentient-eye-engine/rig.js EYES_RIG_SOURCE)
 file(READ eyes-core.js EYES_CORE_SOURCE)
+file(READ amethyst-acting.js EYES_ACTING_SOURCE)
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/wallpaper-ui/eyes-core.js
-    "${EYES_RIG_SOURCE}\n${EYES_CORE_SOURCE}")
+    "${EYES_RIG_SOURCE}\n${EYES_CORE_SOURCE}\n${EYES_ACTING_SOURCE}")
 add_custom_command(
     OUTPUT ${EYES_SHADER_OUTPUT}
     COMMAND Qt6::qsb --glsl "100 es,120,150" --hlsl 50 --msl 12
@@ -51,7 +52,16 @@ add_custom_command(
     DEPENDS ${EYES_WALLPAPER_UI}/eye.frag
     VERBATIM
 )
-add_custom_target(eyes-eye-shader ALL DEPENDS ${EYES_SHADER_OUTPUT})
+set(EYES_GLASS_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/wallpaper-ui/amethyst.frag.qsb)
+add_custom_command(
+    OUTPUT ${EYES_GLASS_OUTPUT}
+    COMMAND Qt6::qsb --glsl "100 es,120,150" --hlsl 50 --msl 12
+        -o ${EYES_GLASS_OUTPUT}
+        ${CMAKE_CURRENT_SOURCE_DIR}/${EYES_WALLPAPER_UI}/amethyst.frag
+    DEPENDS ${EYES_WALLPAPER_UI}/amethyst.frag
+    VERBATIM
+)
+add_custom_target(eyes-eye-shader ALL DEPENDS ${EYES_SHADER_OUTPUT} ${EYES_GLASS_OUTPUT})
 
 qt_add_executable(eyes-desktop
     desktop/main.cpp
@@ -112,6 +122,7 @@ install(DIRECTORY
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/wallpaper-ui/eyes-core.js
     ${EYES_SHADER_OUTPUT}
+    ${EYES_GLASS_OUTPUT}
     ${CMAKE_CURRENT_BINARY_DIR}/wallpaper-ui/eyes.riv
     DESTINATION share/plasma/wallpapers/org.eyes.wallpaper/contents/ui
 )

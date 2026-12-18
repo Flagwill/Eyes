@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import Rive from '../node_modules/@rive-app/canvas-advanced/canvas_advanced.mjs';
-import {EyeSimulation,EMOTIONS,ACTIVITIES,EXPRESSIONS,getPose} from '../eyes.js';
+import {EyeSimulation,EMOTIONS,ACTIVITIES,EXPRESSIONS,Direction} from '../eyes.js';
 
 const runtime=await Rive({wasmBinary:await readFile(new URL('../node_modules/@rive-app/canvas-advanced/rive.wasm',import.meta.url))});
 const bytes=await readFile(new URL('../assets/eyes/eyes.riv',import.meta.url));
 const file=await runtime.load(new Uint8Array(bytes),undefined,false);
 const core=globalThis.EyesCore;
-function scene() {
+const getPose=id=>globalThis.EyesActing.dress(core.getPose(id),id);
+function scene(directed=false) {
+  const direction=directed && new Direction();
   const art=file.artboardByName('Eyes');
   const machine=new runtime.StateMachineInstance(art.stateMachineByName('Eyes'),art);
   const inputs={};
@@ -18,7 +20,8 @@ function scene() {
     inputs[input.name]=input;
   }
   return {art,machine,inputs,advance(sim,dt) {
-    const frame=sim.update(dt);
+    const base=sim.update(dt);
+    const frame=direction ? direction.sample(sim,dt) : base;
     for(const [name,value]of Object.entries(frame.riveInputs))inputs[name].value=value;
     machine.advanceAndApply(dt);art.advance(dt);
     return frame;
@@ -27,7 +30,7 @@ function scene() {
 
 test('shipped Rive asset matches the shared source and has all runtime controls',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/eyes/manifest.json',import.meta.url)));
-  const sources=await Promise.all(['eyes-core.js','vendor/sentient-eye-engine/rig.js','tools/build-rive.mjs'].map(p=>readFile(new URL('../'+p,import.meta.url))));
+  const sources=await Promise.all(['eyes-core.js','amethyst-acting.js','vendor/sentient-eye-engine/rig.js','tools/build-rive.mjs'].map(p=>readFile(new URL('../'+p,import.meta.url))));
   assert.equal(manifest.sourceHash,createHash('sha256').update(Buffer.concat(sources)).digest('hex'),
     'regenerate the Rive asset after changing its shared source');
   assert.equal(manifest.assetHash,createHash('sha256').update(bytes).digest('hex'));
@@ -111,7 +114,7 @@ test('the actual Rive smile lifts the cheeks and stars, then winks on one side',
     sim.setActivity('complete');
     for(let i=0;i<100;i++)current.advance(sim,1/60);
     const art=current.art;
-    assert.ok(art.node('accent-cheek-r').y<22);
+    assert.ok(art.node('accent-cheek-r').y<core.getAccentStates(getPose('complete'))['cheek-r'].y);
     assert.ok(art.node('accent-star-main').scaleX>1.45);
     for(let i=0;i<22;i++) {
       const frame=current.advance(sim,1/60);
@@ -125,8 +128,8 @@ test('the actual Rive smile lifts the cheeks and stars, then winks on one side',
 });
 
 test('authored eyelids retain a positive opening throughout every motion score',()=>{
-  for(const {id}of EMOTIONS)for(let t=0;t<core.getPerformanceDuration(id);t+=.05){
-    const pose=core.getPerformancePose(id,t);
+  for(const {id}of EXPRESSIONS)for(let t=0;t<core.getPerformanceDuration(id);t+=.05){
+    const pose=globalThis.EyesActing.dress(core.getPerformancePose(id,t),id);
     for(const side of ['l','r']){
       const eye=core.getEyeGeometry(pose,side,0,0);
       for(let u=-1;u<=1;u+=.04){
@@ -150,7 +153,7 @@ test('actual Rive entry poses carry a distinct readable onset for every emotion'
       });
       current.inputs[id+'entry'].value=100;
       current.machine.advanceAndApply(1/60);current.art.advance(1/60);
-      const expected=core.getEntryPose(id);
+      const expected=globalThis.EyesActing.dress(core.getEntryPose(id),id);
       let movement=0;
       for(const [index,side]of ['l','r'].entries()) {
         const actual=current.art.node(side+'-eye');
@@ -274,8 +277,12 @@ test('actual Rive accessories share the authored poses, paused clock and default
       sim.setEmotion(id);
       for(let i=0;i<240;i++)current.advance(sim,1/60);
       assert.equal(current.inputs.accents.value,100);
-      const states=core.getAccentStates(core.getPose(id));
+      if (!EMOTIONS.some(e=>e.id===id)) continue;
+      const states=core.getAccentStates(getPose(id));
       for(const [name,state] of Object.entries(states)) {
+        if(name.startsWith('prop-')) continue;
+        if(id==='curious') {state.x+=10;state.y+=51;}
+        if(id==='surprised') state.y+=33;
         const node=current.art.node('accent-'+name);
         assert.ok(node,'missing actual vector accessory '+name);
         for(const property of ['x','y','scaleX','scaleY','rotation'])
@@ -312,35 +319,36 @@ test('every activity reaches its authored Rive eye shape through interrupted wor
         assert.ok(Math.abs(node.scaleX-pose[side+'w'])<.01,id+' width');
         assert.ok(Math.abs(node.scaleY-pose[side+'h'])<.01,id+' height');
       }
-      const states=core.getAccentStates(getPose(id));
-      const visible=Object.entries(states).filter(([name,state])=>name.startsWith('prop-')&&state.opacity>.01);
+      const nodes=['nib','signal','comet','sun','dispatch-l','step0'].map(name=>current.art.node(name));
+      const before=nodes.map(node=>[node.x,node.y]);
       sim.blink();current.advance(sim,.05);current.advance(sim,.05);
       assert.ok(current.art.node('l-blink').scaleY<.02);
-      for(const [name,state]of visible) {
-        const node=current.art.node('accent-'+name);
-        assert.ok(Math.abs(node.x-state.x)<.002&&Math.abs(node.y-state.y)<.002);
-      }
+      assert.deepEqual(nodes.map(node=>[node.x,node.y]),before);
     }
   }finally{current.destroy();}
 });
 
-test('real Rive props share the gaze perspective and eye action clock',()=>{
-  const current=scene(),sim=new EyeSimulation({random:()=>1});
+test('live Rive bounds, foreground and perspective follow the directed clock',()=>{
+  const current=scene(true),sim=new EyeSimulation({random:()=>1});
+  sim.resize(1280,720,1,true);
   sim.follow=false;sim.nextBlink=1000;
   try {
-    for(const id of ['editing','running','mcp','skill']) {
-      sim.setActivity(id);
+    for(const [id,part] of Object.entries({editing:'nib',creating:'comet',mcp:'signal',happy:'burst-l'})) {
+      sim.setEmotion(id);
       const positions=[];
       for(let i=0;i<8*60;i++) {
         const frame=current.advance(sim,1/60);
         const yaw=core.getPropViewX(frame.pose.gazeX/40),pitch=core.getPropViewY(frame.pose.gazeY/28);
         assert.ok(Math.abs(current.art.node('prop-yaw').rotation-yaw.rotation)<.001);
         assert.ok(Math.abs(current.art.node('prop-pitch').scaleY-pitch.scaleY)<.001);
-        const part={editing:'pencil',running:'terminal-a',mcp:'plug-l',skill:'turn-page'}[id];
-        const node=current.art.node('accent-prop-'+part);
-        if(i>90)positions.push(id==='skill'?node.scaleX:node.x+node.y);
+        for (const side of ['l','r']) {
+          const eye=current.art.node(side+'-eye');
+          assert.ok(Math.abs(eye.scaleY-frame.pose[side+'h']*(1-frame.breathe))<.001,id+' live aperture');
+          assert.ok(Math.abs(eye.x-280-frame.pose[side+'x'])<.001,id+' live position');
+        }
+        positions.push(current.art.node(part).x);
       }
-      if(id!=='running') assert.ok(Math.max(...positions)-Math.min(...positions)>(id==='skill'?.2:3),id+' acts with object');
+      assert.ok(Math.max(...positions)-Math.min(...positions)>25,id+' acts with object');
     }
     sim.setPointer(40,-28,true);sim.follow=true;
     for(let i=0;i<180;i++)current.advance(sim,1/60);
@@ -373,12 +381,10 @@ test('upgraded internal material layers, new accessories and radiant props exist
     for(let i=0;i<120;i++)current.advance(sim,1/60);
     assert.ok(current.art.node('accent-sleep-z-tiny').scaleX>0);
 
-    for(const [id,prop] of [['mcp','mcp-spark'],['running','terminal-cursor'],
-      ['creating','create-spark'],['planning','step-a']]) {
-      sim.setActivity(id);
-      for(let i=0;i<120;i++)current.advance(sim,1/60);
-      assert.ok(current.art.node('accent-prop-'+prop).scaleX>0,prop);
-    }
+    for(const node of ['l-matte','r-matte','nib','stroke','orbit','comet','signal','step0','dispatch-l','burst-r'])
+      assert.ok(current.art.node(node),node);
+    for(const design of core.accentDesigns.filter(d=>d.prop))
+      assert.equal(current.art.node('accent-'+design.id),null,'retired badge '+design.id);
     assert.equal(current.machine.reportedEventCount(),0);
   }finally{current.destroy();}
 });

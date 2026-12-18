@@ -1,4 +1,4 @@
-import {attachAmethyst} from './amethyst.js';
+import {attachAmethyst,paintAmethyst} from './amethyst.js';
 import Rive from './node_modules/@rive-app/canvas-advanced/canvas_advanced.mjs';
 
 let shared;
@@ -34,10 +34,9 @@ export class RiveRenderer {
     this.canvas=canvas;
   }
 
-  draw(engine) {
-    const frame=engine.lastFrame;
+  draw(engine,frame=engine.lastFrame) {
     if(!frame)return;
-    globalThis.EyesCore.applyFaceProjection(this.canvas,engine);
+    globalThis.EyesCore.applyFaceProjection(this.canvas,{layout:engine.layout,lastFrame:frame});
     for(const [key,value] of Object.entries(frame.riveInputs)) {
       if(!this.inputs[key])throw new Error(`Missing Rive input: ${key}`);
       this.inputs[key].value=value;
@@ -73,9 +72,9 @@ export class RiveRenderer {
 
 // Keep Node/QML simulation imports free of browser and WASM initialization.
 export function attachRive(engine,canvas,onReady=()=>{}) {
-  // Explicit Canvas study while the checked-in Rive asset is held for review.
+  // Keep the vector-free proof available for visual comparisons.
+  const study = attachAmethyst(engine,canvas);
   if (new URLSearchParams(location.search).get('visual') === 'amethyst') {
-    const study = attachAmethyst(engine,canvas);
     onReady();
     return study;
   }
@@ -84,7 +83,10 @@ export function attachRive(engine,canvas,onReady=()=>{}) {
   let renderer;
   engine.draw=ctx=>{
     if(renderer) {
-      try{return renderer.draw(engine);}catch(error){
+      try{
+        renderer.draw(engine,study.frame);
+        return paintAmethyst(ctx,engine,study.frame,true);
+      }catch(error){
         renderer.destroy(); renderer=undefined;
         canvas.dataset.renderer='fallback';
         console.error('Eyes Rive drawing failed; using shared spline renderer.',error);
@@ -100,6 +102,6 @@ export function attachRive(engine,canvas,onReady=()=>{}) {
     canvas.dataset.renderer='fallback';
     console.error('Eyes Rive renderer failed; using shared spline renderer.',error);
   });
-  return {ready,destroy(){destroyed=true;renderer?.destroy();engine.draw=original;
+  return {ready,destroy(){destroyed=true;renderer?.destroy();study.destroy();
     canvas.style.removeProperty('transform');canvas.style.removeProperty('transform-origin');}};
 }

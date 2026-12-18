@@ -1,5 +1,8 @@
 import './vendor/sentient-eye-engine/rig.js';
 import './eyes-core.js';
+import './amethyst-acting.js';
+
+export const Direction = globalThis.EyesActing.Direction;
 
 const core = globalThis.EyesCore;
 

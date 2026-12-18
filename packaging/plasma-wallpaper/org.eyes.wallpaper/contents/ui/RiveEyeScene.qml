@@ -10,6 +10,9 @@ Item {
     // The host holds the opening sequence while it is still settling the glass.
     property bool holdWake: false
     property var frame: null
+    property var wallpaper: null
+    property var direction: new EyeCore.EyesActing.Direction()
+    onSimulationChanged: direction = new EyeCore.EyesActing.Direction()
     readonly property var pose: frame ? frame.pose : EyeCore.EyesCore.getPose("idle")
     readonly property var layout: EyeCore.EyesCore.getLayout(width, height, true)
     // Wayland rounds Screen.devicePixelRatio up to an integer (2 at KDE scale
@@ -34,7 +37,12 @@ Item {
         // Eyes open only once the vector scene is loaded, so a load stall never
         // lands in the middle of the opening.
         simulation.wakeHold = holdWake || !loaded;
-        frame = simulation.update(Math.min(delta, 0.064));
+        const dt = Math.min(delta, 0.064);
+        if (simulation.update(dt) && !simulation.paused) {
+            const next = direction.sample(simulation,dt);
+            next.riveInputs.glass = 1;
+            frame = next;
+        }
     }
 
     Item {
@@ -59,6 +67,63 @@ Item {
             y: -height / 2
             enabled: false
             interactive: false
+            // The Rive target is already in physical pixels. Preserve its AA
+            // coverage and the separate coloured foreground in a single pass.
+            layer.enabled: true
+            layer.smooth: true
+            // QRhi allocates QSize from the floating point item rect by
+            // truncation. Rounding up here adds a second bilinear resize.
+            layer.textureSize: Qt.size(Math.floor(width), Math.floor(height))
+            layer.effect: ShaderEffect {
+                property var source
+                property var pane: scene.wallpaper
+                readonly property var f: scene.frame
+                readonly property var p: scene.pose
+                readonly property var w: f ? f.weights : ({})
+                readonly property var a: f ? f.acting : ({})
+                function vec(x,y,z,t) { return Qt.vector4d(x || 0,y || 0,z || 0,t || 0); }
+                function color(rgb) { return rgb ? vec(rgb[0]/255,rgb[1]/255,rgb[2]/255,1) : vec(); }
+                function geometry(side) {
+                    return EyeCore.EyesCore.getEyeGeometry(p,side,0,f ? f.breathe : 0);
+                }
+                readonly property var leftGeometry: geometry("l")
+                readonly property var rightGeometry: geometry("r")
+                readonly property vector4d leftEye: vec(p.lx,p.ly,leftGeometry.width,leftGeometry.height)
+                readonly property vector4d rightEye: vec(p.rx,p.ry,rightGeometry.width,rightGeometry.height)
+                readonly property vector4d leftLid: vec(leftGeometry.upperBend,leftGeometry.lowerBend,leftGeometry.upperSlope,leftGeometry.lowerSlope)
+                readonly property vector4d rightLid: vec(rightGeometry.upperBend,rightGeometry.lowerBend,rightGeometry.upperSlope,rightGeometry.lowerSlope)
+                readonly property vector4d leftKnots: vec(p.lu1,p.lu3,p.ld1,p.ld3)
+                readonly property vector4d rightKnots: vec(p.ru1,p.ru3,p.rd1,p.rd3)
+                function field(light) { return vec(light.x,light.y,light.spread,light.height); }
+                readonly property var lumaL: EyeCore.EyesCore.getLight(p,scene.simulation.lightTime,"l")
+                readonly property var lumaR: EyeCore.EyesCore.getLight(p,scene.simulation.lightTime,"r")
+                readonly property var fragments: EyeCore.EyesCore.getLightFragments(p,scene.simulation.flowTime,"l")
+                readonly property vector4d lightL: field(lumaL)
+                readonly property vector4d lightR: field(lumaR)
+                readonly property vector4d fleckA: field(fragments[0])
+                readonly property vector4d fleckB: field(fragments[1])
+                readonly property vector4d strength: vec(lumaL.strength,lumaR.strength,
+                    fragments[0].strength,fragments[1].strength)
+                readonly property vector4d glassBody: color(f && f.body)
+                readonly property vector4d incident: color(f && f.light)
+                readonly property vector4d gaze: vec(p.lightGazeX/40,p.lightGazeY/28,p.propA,p.propB)
+                readonly property vector4d closure: vec(f && f.blink,f && f.rightBlink,
+                    f && f.shear,f && f.riveInputs.accents/100)
+                readonly property vector4d backdrop: vec(scene.layout.scale/Math.max(1,scene.width),
+                    scene.layout.stretchY*scene.layout.scale/Math.max(1,scene.height),
+                    scene.layout.centerY/Math.max(1,scene.height),pane ? 1 : 0)
+                readonly property vector4d offset: vec(p.gazeX,p.gazeY*scene.layout.gazeScaleY,
+                    0,f && f.riveInputs.flow/100)
+                readonly property vector4d beats: vec(a.flash,a.pen,a.press,a.link)
+                readonly property vector4d scan: vec(a.output%10,a.scan,a.lock,a.solve)
+                readonly property vector4d work: vec(w.running,w.reading+w.summarizing+w.reviewing,
+                    w.debugging+w.blocked,w.testing)
+                readonly property vector4d actions: vec(w.searching,w.tool,w.retrying,w.saving)
+                readonly property vector4d mood: vec(w.happy+w.complete,w.skill+w.creating,
+                    w.thinking+.6*w.surprised,.67*w.thinking+.53*w.surprised+.26*w.focused)
+                readonly property vector4d pools: vec(w.mcp,w.debugging,w.editing,w.waiting)
+                fragmentShader: Qt.resolvedUrl("amethyst.frag.qsb")
+            }
             fillMode: Rive.RenderSettings.Stretch
             renderQuality: Rive.RenderSettings.High
             // The native target supplies its own MSAA independently of Plasma.

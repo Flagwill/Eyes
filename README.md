@@ -19,13 +19,13 @@ npm run dev
 
 打开 <http://127.0.0.1:5173/>。静态服务只监听本机回环地址。
 
-### 浏览器紫晶表演原型
+### 紫晶表演
 
 打开 [紫晶调试台](http://127.0.0.1:5173/?visual=amethyst)，按 F 进入沉浸模式。切换磨砂和暮色桌面可以对照两种光照。试试连续选择跑命令、编辑、排错误和完成，等画面淡出后再选好奇，观察苏醒。光标静止约四秒后，角色会继续自己的扫视。
 
 [八种情绪](http://127.0.0.1:5173/gallery.html?visual=amethyst) 和 [二十种工作状态](http://127.0.0.1:5173/gallery.html?view=activities&visual=amethyst) 支持「只看剪影」和「隐藏名称」。剪影只画同一对眼睑的实心轮廓。去掉 `visual=amethyst` 即回到默认 Rive 预览。
 
-本轮是浏览器 Canvas 研究版，沿用共享模拟器，未更新 Rive 素材或 Plasma 场景。表演分层与验证入口见 [动作约定](docs/MOTION.md#浏览器紫晶表演原型)。
+浏览器默认预览和 Plasma 使用同一份 Rive 素材与动作弹簧。浏览器由 Canvas 叠加镜内反射，桌面使用 GPU 着色器采样实际磨砂壁纸。加上 `?visual=amethyst` 可以对照纯 Canvas 版。两条路径的焦散、笔迹与星芒存在细节差异。见 [动作约定](docs/MOTION.md#紫晶表演)。
 
 KDE 桌面版需要 Plasma 6 Wayland、CMake、Ninja，以及 Qt 6 Base / Declarative / WebSockets / ShaderTools。Arch Linux 可使用：
 
@@ -72,7 +72,7 @@ eyes quit
 
 原生渲染器在已有三角网格上完成向量裁切，把当前素材的清屏与绘制合并为一个颜色通道；仅在实际需要时分配额外混合缓冲。保持 60 FPS 与原生分辨率，默认使用最高 4× 的 MSAA（`EYES_RIVE_MAX_MSAA`，可设为 8 作画质对照）；至少 4× 时省去额外 SMAA 后处理，低采样显卡自动补 SMAA。最新一轮（目标尺寸改用窗口实际 DPR、跳过混合动画的回调扫描、裁切三角网格缓存、仿真去分配）见[渲染开销对比](docs/performance/2026-11-02-render-cost.md)，设计见 [ADR-016](docs/decisions/016-window-ratio-target-and-frame-cpu.md)；MSAA 上限降到 4× 见 [ADR-017](docs/decisions/017-msaa-cap.md)；此前的网格裁切见[网格裁切性能对比](docs/performance/2026-10-30-mesh-clipping.md)与 [ADR-015](docs/decisions/015-preclip-vector-meshes.md)，更早的改进见[通道合并对比](docs/performance/2026-10-30-render-batching.md)。需要进一步降低负载时，可将 Eyes 壁纸的 `AnimationFps` 配置改为 `30` 或更低，支持范围为 20–60。常驻策略见 [ADR-008](docs/decisions/008-demand-driven-resident-rendering.md)。
 
-八种情绪之外，新增 20 种工作状态：听任务、做计划、读文件、找资料、创建、编辑、跑命令、用 MCP、调工具、用 skill、跑测试、排错误、做审查、保存、分派、等回应、遇阻、再试试、写总结和完成。眼形各有起势、停顿与收束：读文件逐行扫视，编辑低头落笔，命令执行收眼盯住终端，MCP 先探出一只眼再让另一只跟上，重试则先收束再振作。纸张、铅笔、迷你终端、连接节点、小手册和勾选框都是共享 Rive 素材里的向量道具，具有正面、侧面厚度和切面明暗，并随眼睛视角做小幅透视旋转。纸笔进入双眼下方的操作区域，放大镜靠近眼睛，笔迹、终端输出、连接头和翻页与眼睑共用动作节奏。关闭辅助元素后仍保留动作与眼形区别。
+八种情绪和二十种工作状态共用一张脸。执行命令时，敲击带动双眼里的青色输出加速。编辑时，视线跟着笔尖走，写完退后复看。排错先后缩，再凑近断点，红色光路接通后睁眼确认。MCP 在两眼间传光，创作留下暖金弧线。关闭辅助元素仍保留眼形、姿态和动作节奏。
 
 调试台按理解、动手、协作、检查、暂停、收尾分组，约 70 秒的工作周期演示覆盖全部工作状态，可随时停止或切换。支持自动眨眼、双眨眼（Shift + 空格）、重播苏醒（`W`）、八方向视线、鼠标跟随、轻点或轻抚双眼互动、活泼程度调节、浅色 / 暮色壁纸、磨砂浓度和沉浸预览。减少动态效果时保留静态神态和道具。
 
@@ -86,7 +86,7 @@ eyes quit
 
 快捷键：`1`–`8` 切换神态；空格眨眼；`W` 重播苏醒；方向键移动视线；`F` 切换沉浸；`Esc` 退出沉浸。系统减少动态效果偏好会关闭自发动作与回弹，保留手动切换和注视。切到后台时暂停画布。
 
-眼面从深靛紫渐变到亮丁香紫，内部叠加随情绪连续混合的上睑垂影、下缘焦散回光与冷暖色温洗染。双带斜向光学反光随眼面一起变形，低对比紫色面光跟随视线。Rive 主光的中心根据真实样条曲面定位，以宽阔的径向渐变绘制，并裁切在同一眼形内，随开合和眨眼变形。主光待命时位置固定，两块更淡的小矩形反光同向穿行、交错淡入淡出，单块强度低于 3%；关闭自然动作或减少动态效果时混合回静止姿态。表演与材质见 [docs/MOTION.md](docs/MOTION.md)，引擎选型与限制见 [Rive 决策](docs/decisions/005-rive-performance-runtime.md)。
+眼面从深靛紫渐变到亮丁香紫，内部叠加随情绪连续混合的上睑垂影、下缘焦散回光与冷暖色温洗染。双带斜向光学反光随眼面一起变形，低对比紫色面光跟随视线。主光根据共享样条定位，随开合和眨眼变形。主光待命时位置固定，两块更淡的小矩形反光同向穿行、交错淡入淡出，单块强度低于 3%；关闭自然动作或减少动态效果时混合回静止姿态。表演与材质见 [docs/MOTION.md](docs/MOTION.md)，引擎选型与限制见 [Rive 决策](docs/decisions/005-rive-performance-runtime.md)。
 
 光标跟随默认开启。浏览器调试台覆盖整个页面和沉浸模式，包括控制区，只跟踪页面内指针；安装后的桌面版由 KWin 脚本接收全局系统光标，并将坐标映射到每块显示器。视线按眼睛中心映射并平滑限幅，高光略迟于眼形响应，并在眼面范围内明显偏向目标。眼形、间距与轻微倾斜共同辅助注意表达：目标一侧略舒展，另一侧轻收；侧看时略收拢间距，上看时微睁，下看时微眯。形变幅度约为原眼形的几个百分点，并保留当前表情。光标停下后双眼继续注视约 4 秒，随后视线回到当前心情或工作状态自己的表演（思考望向侧上方、阅读逐行扫视）；再次移动时双眼一振、略微睁大，并立刻看回光标。关闭自然动作或减少动态效果时视线一直留在光标上。桌面版保留 KWin 最后一个有效坐标，不因静止超时切回原点。尚未取得有效坐标时保留当前表情的自然视线。浏览器中离开页面后短暂停留再回归。键盘和方向按钮可暂时指定视线，下一次光标移动会恢复跟随。右侧光标按钮可关闭浏览器内跟随。
 
@@ -139,7 +139,7 @@ eyes complete
 | 暂停与恢复 | `waiting`、`blocked`、`retrying` |
 | 收尾 | `saving`、`summarizing`、`complete` |
 
-`eyes activity complete` 与 `eyes complete` 一致，开心 4.5 秒后淡出；`waiting` 使用柔和的倾听眼形与暂停符号。未知工作状态会报错并保留当前画面与完成计时。重复状态不会重播起势，移动中的光标优先于工作中的自然扫视，静止约 4 秒后交还。
+`eyes activity complete` 与 `eyes complete` 一致，开心 4.5 秒后淡出；`waiting` 使用柔和的倾听眼形与长停顿。未知工作状态会报错并保留当前画面与完成计时。重复状态不会重播起势，移动中的光标优先于工作中的自然扫视，静止约 4 秒后交还。
 
 `start` 自动启动后台宿主并显示好奇；`thinking`、`working`、`waiting` 分别表达规划、工具执行和等待输入；`complete` 开心约 4.5 秒后淡出；`idle` 只是会话结束的临时隐藏，下一项活动仍可显示。`hide` 则是持久用户隐藏，后续智能体活动会被适配器跳过，直到 `eyes show`。`quit` 结束宿主并保持退出，后续活动不会自动启动。桌面宿主通过 `$XDG_RUNTIME_DIR/eyes.sock` 接收命令。`eyes agent` 报告或设置跟随的 Agent（`all`、`codex`、`claude`、`pi`、`opencode`），选择保存在 `$XDG_STATE_HOME/eyes/agent-source`，共享引擎按它过滤事件。Eyes 只在主屏显示，其他显示器保留原壁纸；光标位置由轻量 KWin 脚本经 `org.eyes.Desktop` D-Bus 服务送入动画，驱动双眼眼形、眼距、高光的位置和注意力节奏。
 
@@ -173,6 +173,8 @@ Eyes 只在显示周期临时替换壁纸插件，不永久接管桌面。挂载
 eyes-core.js                    共享表情、样条几何、弹簧、高光与 Canvas 渲染
 vendor/sentient-eye-engine/      MIT 样条内核移植、许可证与固定上游源码
 gallery.html gallery.js          真实共享引擎的情绪与工作状态对照
+amethyst-acting.js              共享表演、角色配色和 Rive 实时输入
+amethyst.js                     浏览器光学层和纯 Canvas 对照
 eyes.js                         浏览器画布与生命周期适配
 rive-renderer.js                Rive WASM、共享素材和浏览器绘制适配
 assets/eyes/                    共享 Rive 素材与源码/二进制校验信息
@@ -217,11 +219,11 @@ Rive 运行时采用 MIT 许可，Qt 桥接基于 [basysKom/RiveQtQuickPlugin](h
 EYES_RIVE_CLI=/path/to/rive npm run eyes:author
 ```
 
-CLI 和官方编辑器并非本项目所声明的开源运行时；CLI 只用于制作素材，普通构建直接使用已提交的 `.riv`。制作过程使用 `--verify` 和 `--once`，不登录、不上传，也不依赖脚本签名或付费导出。生成的 RML 位于 `build/rive/scene.rml`，校验记录确保素材不会落后于共享源码。
+CLI 和官方编辑器并非本项目所声明的开源运行时；CLI 只用于制作素材，普通构建直接使用已提交的 `.riv`。本版用 Rive CLI 1.3.0 的 `--verify` 和 `--once` 离线制作（1.15.0 已移除 `--once`），不登录、不上传，也不依赖脚本签名或付费导出。生成的 RML 位于 `build/rive/scene.rml`，校验记录确保素材不会落后于共享源码。
 
 接入 [Sentient Eye Engine](https://github.com/Sentient-LabsDev/Sentient-Eye-Engine/tree/42761191371f328361b62b5cfd095aac3f58c33d) 的五点样条形变内核，固定版本并保留 MIT 许可。当前移植范围是曲线与控制点模型；Pygame 窗口、随机抖动、椭圆主体和外围光晕未引入。Eyes 继续提供弹簧、注意力、矩形弯带和曲面材质。
 
-浏览器先加载 `vendor/sentient-eye-engine/rig.js` 再加载共享核心；CMake 将相同的两份源码合并为 QML 使用的 `build/wallpaper-ui/eyes-core.js`。原 `EyeScene.qml` / GLSL 路径保留为共享几何参考与回归对象，产品使用 `RiveEyeScene.qml`。更新样条移植时须遵循 [集成说明](vendor/sentient-eye-engine/README.md)，并重新生成 Rive 素材。
+浏览器先加载 `vendor/sentient-eye-engine/rig.js` 再加载共享核心；CMake 将相同的源码和 `amethyst-acting.js` 合并为 QML 使用的 `build/wallpaper-ui/eyes-core.js`。原 `EyeScene.qml` / GLSL 路径保留为共享几何参考与回归对象，产品使用 `RiveEyeScene.qml`。更新样条移植时须遵循 [集成说明](vendor/sentient-eye-engine/README.md)，并重新生成 Rive 素材。
 
 ## 验证
 
@@ -235,7 +237,7 @@ npm run desktop:build
 
 `npm run desktop:wallpaper:test` 使用临时配置、临时状态目录和独立 D-Bus 驱动真实桌面宿主，断言启动时先恢复旧挂载，并只在显示期间挂载、隐藏和退出时恢复。该测试与光标/活动测试一样要求先停止正在运行的 Eyes 宿主，以独占本地桥接端口；它不会修改真实 Plasma 配置。
 
-`npm run desktop:wallpaper:rig` 在嵌套 Plasma 会话中验证实际挂载与恢复。脚本需要 Spectacle 截图和 Python Pillow 比对图片，截图或比对失败时会报错退出。
+`npm run desktop:wallpaper:rig` 在嵌套 Plasma 会话中验证实际挂载、Rive 加载与恢复。测试启动临时宿主，须独占本机 38271 端口。脚本需要 Spectacle 截图和 Python Pillow 比对图片，截图或比对失败时会报错退出。
 
 `npm run desktop:hidpi:test` 在 X11 / XWayland 实际窗口中验证双倍像素密度。Rive 目标尺寸包括屏幕像素密度，再映射回逻辑构图。测试窗口会适配屏幕，避免被窗口管理器裁切。Qt 6.12 离屏后端的高 DPI 截图连普通矩形也会截错，因此这项检查使用实际窗口后端。
 

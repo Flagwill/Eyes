@@ -5,6 +5,8 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import '../vendor/sentient-eye-engine/rig.js';
 import '../eyes-core.js';
+import '../amethyst-acting.js';
+const acting=globalThis.EyesActing;
 
 const core = globalThis.EyesCore;
 const root = new URL('../', import.meta.url);
@@ -19,7 +21,7 @@ const record = () => id();
 const properties = {x:13, y:14, rotation:15, scaleX:16, scaleY:17, opacity:18,
   inRotation:84, inDistance:85, outRotation:86, outDistance:87, startY:33, endY:35};
 
-function vertices(eye) {
+function vertices(eye,shear=0) {
   const points = [];
   for (let i = 0; i < 5; i++) {
     const u = i / 2 - 1;
@@ -40,6 +42,7 @@ function vertices(eye) {
       else { points[9-i].in=a; points[8-i].out=b; }
     }
   }
+  for(const p of points) for(const h of [p,p.in,p.out]) h.x+=h.y*shear*eye.height/eye.width;
   return points.map((p,i) => {
     function handle(h, leftward) {
       let angle=Math.atan2(h.y-p.y,h.x-p.x);
@@ -55,7 +58,8 @@ function vertices(eye) {
 const sides=['l','r'];
 const sceneId=id(), machineId=id(), blendId=id();
 const weights=core.EXPRESSIONS.flatMap(e=>[e.id+'still',e.id+'act',e.id+'entry',e.id+'follow',e.id+'resolve']);
-const inputIds=Object.fromEntries([...weights,'accents','flow','flowphase','lidbase','blink','rightblink','lookx','looky','lightx','lighty','propbase','propleft','propright','propup','propdown'].map(name=>[name,id()]));
+const inputIds=Object.fromEntries([...weights,'glass','sculpt','lx','ly','lw','lh','rx','ry','rw','rh',
+  'reach','pressure','connect','flare','cheer','accents','flow','flowphase','lidbase','blink','rightblink','lookx','looky','lightx','lighty','propbase','propleft','propright','propup','propdown'].map(name=>[name,id()]));
 const animationIds=weights.map(()=>id());
 const geometryIds={};
 let scene='';
@@ -67,15 +71,19 @@ for (const side of sides) {
   const reflectionSurface=record();
   const points=vertices(eye);
   const vertexIds=points.map(()=>record());
-  const main=record(), gradient=record();
+  const matte=record(), main=record(), gradient=record();
   const upperShade=record(), upperShadeGrad=record(), lowerGlow=record(), warmWash=record(), coolWash=record();
   const bars=[record(),record()];
-  geometryIds[side]={container,attention,vertical,lid,shape,lightLook,vertexIds,main,bars,reflectionSurface,gradient,upperShade,upperShadeGrad,lowerGlow,warmWash,coolWash};
+  geometryIds[side]={matte,container,attention,vertical,lid,shape,lightLook,vertexIds,main,bars,reflectionSurface,gradient,upperShade,upperShadeGrad,lowerGlow,warmWash,coolWash};
   const v=vertexIds.map((key,i)=>`<CubicDetachedVertex id="${key}" ${Object.entries(points[i]).map(([k,v])=>`${k}="${v}"`).join(' ')}/>`).join('\n');
   scene+=`<Node id="${container}" name="${side}-eye" x="${280+pose[side+'x']}" y="${170+pose[side+'y']}" scaleX="${eye.width}" scaleY="${eye.height}">
     <Node id="${attention}" name="${side}-attention">
       <Node id="${vertical}" name="${side}-vertical-attention">
       <Node id="${lid}" name="${side}-blink">
+        <Shape id="${matte}" name="${side}-matte" opacity="0">
+          <Rectangle width="2" height="10"/><Fill><SolidColor colorValue="FF000000"/></Fill>
+          <ClippingShape sourceId="${shape}"/>
+        </Shape>
         <Node id="${lightLook}" name="${side}-light-attention">
           <Shape id="${main}" name="${side}-diffuse" x="-.04" y="-.12">
             <Rectangle width="1.6" height="2.8"/>
@@ -174,37 +182,71 @@ function accentPath(commands) {
 const accentRoot=id(), accentIds={}, propYaw=id(), propPitch=id();
 const heldAccents=core.getAccentStates(core.getPose('idle'));
 scene+=`<Node id="${accentRoot}" name="accessories" x="280" y="170">`;
-const orderedDesigns=[...core.accentDesigns.filter(d=>!d.prop).reverse(),...core.accentDesigns.filter(d=>d.prop).reverse()];
-let inProps=false;
-for(const design of orderedDesigns) {
-  if(design.prop&&!inProps) {
-    scene+=`<Node id="${propPitch}" name="prop-pitch"><Node id="${propYaw}" name="prop-yaw">`;
-    inProps=true;
-  }
+// Scene-space props. The eyelid masks never compress these shapes.
+const actionIds={};
+const node=(name,body,attrs='')=>{
+  actionIds[name]=id();
+  return `<Node id="${actionIds[name]}" name="${name}" ${attrs}>${body}</Node>`;
+};
+const path=(commands,paint)=>`<Shape>${accentPath(commands)}<Fill>${paint}</Fill></Shape>`;
+const solid=color=>`<SolidColor colorValue="FF${color}"/>`;
+const gold=solid('FFE5A6'),mint=solid('A5FFED');
+const trail=`<LinearGradient startX="-120" startY="0" endX="150" endY="0">
+  <GradientStop position="0" colorValue="4DA050CB"/><GradientStop position=".46" colorValue="FFDC83CA"/>
+  <GradientStop position="1" colorValue="FFFFD477"/></LinearGradient>`;
+function star(x,y,r,paint=gold) {
+  const k=.15*r;
+  return path([['M',x,y-r],['C',x+k,y-k,x+k,y-k,x+r,y],['C',x+k,y+k,x+k,y+k,x,y+r],
+    ['C',x-k,y+k,x-k,y+k,x-r,y],['C',x-k,y-k,x-k,y-k,x,y-r]],paint);
+}
+const action=(name,body,attrs='')=>node(name,body,'opacity="0" '+attrs);
+scene+=`<Node id="${propPitch}" name="prop-pitch"><Node id="${propYaw}" name="prop-yaw">`;
+scene+=action('editing',node('nib',node('contact',star(0,0,13))+
+  path([['M',-6,-74],['L',6,-74],['L',6,-71],['L',-6,-71]],gold)+
+  path([['M',0,0],['L',-6,-14],['L',-6,-78],['L',6,-78],['L',6,-14]],
+    '<LinearGradient startX="-6" startY="0" endX="6" endY="0"><GradientStop position="0" colorValue="FFB468A6"/><GradientStop position=".55" colorValue="FFFFF3CF"/><GradientStop position="1" colorValue="FFFFA549"/></LinearGradient>'))+
+  node('stroke',path([['M',0,0],['C',87,40,136,-21,188,17],['C',137,-3,97,46,0,0]],trail),'x="-122" y="86"'),
+  'x="-17" y="2" rotation="-.1"');
+scene+=action('creating',node('comet',star(0,0,19)+star(-18,-18,7))+
+  node('orbit',path([['M',0,0],['C',-30,145,359,93,388,-41],['C',377,74,-28,144,0,0]],trail),'x="-202" y="6"'));
+scene+=action('mcp',node('signal',star(0,0,12,mint))+
+  star(-50,0,8,mint)+star(50,-18,8,mint)+
+  path([['M',-50,-1],['L',-9,-1],['L',9,-19],['L',50,-19],['L',50,-17],
+    ['L',9,-17],['L',-9,1],['L',-50,1]],mint));
+scene+=action('delegating',sides.map(s=>node('dispatch-'+s,
+  path([['M',-2,-13],['L',28,-1],['L',-2,9],['L',7,-1]],mint),
+  `scaleX="${s==='l'?-1:1}" y="-23"`)).join(''));
+scene+=action('planning',[0,1,2].map(i=>node('step'+i,
+  path([['M',0,0],['L',18,0],['L',18,5],['L',0,5]],solid(i===1?'A786FF':'BCDDFF')),
+  `x="${-34+i*22}"`)).join(''));
+scene+=action('skill',node('sun',star(0,0,21)+star(21,-19,7),'x="202"')+star(-210,-36,11));
+scene+=action('celebrate',sides.map(s=>node('burst-'+s,star(0,0,14)+star(s==='l'?23:-23,-7,6))).join(''));
+scene+='</Node></Node>';
+
+for(const design of core.accentDesigns.filter(d=>!d.prop).reverse()) {
   const key=record();
   accentIds[design.id]=key;
-  const front=design.accent ? `<LinearGradient startX="0" startY="-16" endX="0" endY="16"><GradientStop position="0" colorValue="FFFFB5EC"/><GradientStop position="1" colorValue="FFD174FF"/></LinearGradient>`
-    : design.prop ? `<LinearGradient startX="0" startY="-22" endX="0" endY="22"><GradientStop position="0" colorValue="FFF0E2FF"/><GradientStop position="1" colorValue="FFCEB0F2"/></LinearGradient>`
+  const front=design.id==='star-main' ? trail : design.accent ? `<LinearGradient startX="0" startY="-16" endX="0" endY="16"><GradientStop position="0" colorValue="FFFFB5EC"/><GradientStop position="1" colorValue="FFD174FF"/></LinearGradient>`
     : design.colorTop && design.colorBottom ? `<LinearGradient startX="0" startY="-14" endX="0" endY="14"><GradientStop position="0" colorValue="FF${design.colorTop.slice(1).toUpperCase()}"/><GradientStop position="1" colorValue="FF${design.colorBottom.slice(1).toUpperCase()}"/></LinearGradient>`
     : `<SolidColor colorValue="FF${(design.color || '#b08add').slice(1).toUpperCase()}"/>`;
   const highlight=design.highlight ? `<Shape opacity=".38">${design.highlight.map(accentPath).join('')}<Fill><SolidColor colorValue="FFEEDCFF"/></Fill></Shape>` : '';
   const body=design.body ? `<Shape>${design.body.map(accentPath).join('')}<Fill><LinearGradient startX="-24" startY="-24" endX="24" endY="24"><GradientStop position="0" colorValue="9EA173D9"/><GradientStop position="1" colorValue="9E7046AB"/></LinearGradient></Fill></Shape>` : '';
-  const depth=design.depth ? `<Shape x="${design.depth}" y="${design.depth*1.25}">${(design.body||design.paths).map(accentPath).join('')}<Fill><SolidColor colorValue="${design.prop?'FF4F2E7A':'FF5E3892'}"/></Fill></Shape>` : '';
+  const depth=design.depth ? `<Shape x="${design.depth}" y="${design.depth*1.25}">${(design.body||design.paths).map(accentPath).join('')}<Fill><SolidColor colorValue="FF5E3892"/></Fill></Shape>` : '';
   scene+=`<Node id="${key}" name="accent-${design.id}" ${Object.entries(heldAccents[design.id]).map(([k,v])=>`${k}="${n(v)}"`).join(' ')}>
     ${highlight}<Shape>${design.paths.map(accentPath).join('')}<Fill>${front}</Fill></Shape>${body}${depth}</Node>`;
 }
-if(inProps)scene+='</Node></Node>';
 scene+='</Node>';
 scene+=eyeScene;
 
 function snapshot(emotion,moving) {
   const pose=moving===2 ? core.getEntryPose(emotion) : moving===0 ? core.getPose(emotion)
     : core.getGesturePose(emotion, moving===1 ? 0 : moving-2);
+  acting.dress(pose,emotion);
   const values={};
   for (const side of sides) {
     const eye=core.getEyeGeometry(pose,side,0,0), keys=geometryIds[side];
     values[keys.container]={x:280+pose[side+'x'],y:170+pose[side+'y'],scaleX:eye.width,scaleY:eye.height};
-    vertices(eye).forEach((v,i)=>{values[keys.vertexIds[i]]=v;});
+    vertices(eye,acting.slant({[emotion]:1})*(side==="l"?1:-1)).forEach((v,i)=>{values[keys.vertexIds[i]]=v;});
     values[keys.gradient]={startY:eye.top/eye.height,endY:eye.bottom/eye.height};
     const light=core.getLight(pose,0,side);
     const field=core.getLightGeometry(light,eye);
@@ -222,8 +264,26 @@ function snapshot(emotion,moving) {
     values[keys.coolWash]={opacity:material.coolWash};
     values[keys.reflectionSurface]={y:core.getSurfacePoint(eye,0,0).y/eye.height};
   }
-  for(const [name,state] of Object.entries(core.getAccentStates(pose)))
+  const work=core.ACTIVITIES.some(a=>a.id===emotion);
+  const bare=Object.assign({},pose);
+  if(work) {
+    for(const {id} of core.EMOTIONS) bare[id]=0;
+    for(const {id} of core.ACTIVITIES) bare['activity'+id]=0;
+    if(emotion==='complete') bare.happy=1;
+  }
+  for(const [name,state] of Object.entries(core.getAccentStates(bare))) {
+    if(!accentIds[name]) continue;
+    if(emotion==='curious') { state.x+=10; state.y+=51; }
+    if(emotion==='surprised') state.y+=33;
     values[accentIds[name]]=state;
+  }
+  for(const name of ['editing','creating','mcp','delegating','planning','skill','celebrate']) {
+    const show=name==='celebrate'?['happy','complete'].includes(emotion):name===emotion;
+    values[actionIds[name]]={opacity:show?1:0};
+  }
+  values[actionIds['dispatch-l']]={x:-204-17*pose.propA};
+  values[actionIds['dispatch-r']]={x:204+17*pose.propB};
+  for(let i=0;i<3;i++) values[actionIds['step'+i]]={y:-51-i*16-7*pose['prop'+'ABC'[i]]};
   return values;
 }
 const vertexSet=new Set(sides.flatMap(side=>geometryIds[side].vertexIds));
@@ -272,6 +332,37 @@ function directControl(name, poses) {
   layers+=`<StateMachineLayer name="${name}"><AnyState x="200" y="-120"/><ExitState x="400" y="-120"/><EntryState><StateTransition stateToId="${state}"/></EntryState><BlendStateDirect id="${state}" x="200" y="0">${inputs.map((input,i)=>`<BlendAnimationDirect inputId="${inputIds[input]}" animationId="${animations[i]}"/>`).join('')}</BlendStateDirect></StateMachineLayer>`;
   inputs.forEach((input,i)=>{timelines+=timeline(name+i,animations[i],poses[input]);});
 }
+const live={sculpt:{}};
+for(const side of sides) {
+  const key=geometryIds[side].container;
+  live.sculpt[key]={x:0,y:0,scaleX:0,scaleY:0};
+  live[side+'x']={[key]:{x:600}};
+  live[side+'y']={[key]:{y:400}};
+  live[side+'w']={[key]:{scaleX:300}};
+  live[side+'h']={[key]:{scaleY:300}};
+}
+directControl('LiveBounds',live);
+const scale=v=>({scaleX:v,scaleY:v});
+function drive(name,range,sample) {
+  control(name,range.map(value=>({value,values:sample(value)})));
+}
+drive('glass',[0,1],v=>Object.fromEntries(sides.map(s=>[geometryIds[s].matte,{opacity:v}])));
+drive('reach',[-1,0,1],v=>({
+  [actionIds.nib]:{x:66+96*v,y:103-7*v,rotation:.94-.28*v},
+  [actionIds.stroke]:{scaleX:1+96*v/188,scaleY:1-7*v/17},
+  [actionIds.comet]:{x:186+33*v,y:-35-51*v},
+  [actionIds.orbit]:{scaleX:1+33*v/388,rotation:-.126*v}
+}));
+drive('pressure',[0,1],v=>({[actionIds.contact]:scale(.3+.85*v)}));
+drive('connect',[0,.29,.47,1],v=>({[actionIds.signal]:{x:-38+100*v,y:-18*Math.min(1,Math.max(0,(v-.29)/.18))}}));
+drive('flare',[0,1.5],v=>({
+  [actionIds.sun]:scale(1+.6*v),[actionIds.comet]:scale(1+.47*v),[actionIds.signal]:scale(.58+.5*v)
+}));
+drive('cheer',[0,1],v=>({
+  [actionIds.sun]:{y:-45-14*v},
+  [actionIds['burst-l']]:{x:-169-47*v,y:-24-75*v,opacity:v},
+  [actionIds['burst-r']]:{x:169+47*v,y:-24-75*v,opacity:v}
+}));
 const open={scaleY:1,y:0}, closed={scaleY:.012,y:.31};
 directControl('Lids',{
   lidbase:{[geometryIds.l.lid]:open,[geometryIds.r.lid]:open},
@@ -298,7 +389,7 @@ for (const args of [['--verify','--format=json'],['--once']]) {
   if(result.status!==0)process.exit(result.status||1);
 }
 await copyFile(new URL('build/eyes.riv',project),new URL('eyes.riv',output));
-const inputs=await Promise.all(['eyes-core.js','vendor/sentient-eye-engine/rig.js','tools/build-rive.mjs'].map(f=>readFile(new URL(f,root))));
+const inputs=await Promise.all(['eyes-core.js','amethyst-acting.js','vendor/sentient-eye-engine/rig.js','tools/build-rive.mjs'].map(f=>readFile(new URL(f,root))));
 const bytes=await readFile(new URL('eyes.riv',output));
 await writeFile(new URL('manifest.json',output),JSON.stringify({format:1,artboard:'Eyes',stateMachine:'Eyes',
   activities:core.ACTIVITIES,inputs:Object.keys(inputIds),sourceHash:createHash('sha256').update(Buffer.concat(inputs)).digest('hex'),

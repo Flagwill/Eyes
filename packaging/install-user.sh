@@ -23,6 +23,7 @@ if [[ -f "$wallpaper_ui/main.qml" ]]; then
         fi
     done
     if ! cmp -s "$build_dir/wallpaper-ui/eyes-core.js" "$wallpaper_ui/eyes-core.js" \
+        || ! cmp -s "$build_dir/wallpaper-ui/amethyst.frag.qsb" "$wallpaper_ui/amethyst.frag.qsb" \
         || ! cmp -s "$build_dir/wallpaper-ui/eye.frag.qsb" "$wallpaper_ui/eye.frag.qsb" \
         || ! cmp -s "$build_dir/wallpaper-ui/eyes.riv" "$wallpaper_ui/eyes.riv" \
         || ! cmp -s "$build_dir/wallpaper-ui/EyesRive/libEyesRive.so" "$wallpaper_ui/EyesRive/libEyesRive.so"; then

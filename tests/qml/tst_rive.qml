@@ -14,6 +14,7 @@ Item {
     Item {
         id: eyeHost
         anchors.fill: parent
+        Rectangle { id: background; anchors.fill: parent; color: "white" }
         Eyes.RiveEyeScene {
             id: eyes
             anchors.fill: parent
@@ -56,6 +57,7 @@ Item {
             }
         }
         function init() {
+            background.color = "white";
             eyeHost.layer.enabled = false;
             testScene.edgeOffset = 0;
             eyes.opacity = 1;
@@ -79,10 +81,12 @@ Item {
             wait(90);
         }
         function point(side, u, v, inset) {
-            const pose = Core.EyesCore.getPose(eyes.simulation.emotion);
+            const id = eyes.simulation.emotion;
+            const pose = Core.EyesActing.dress(Core.EyesCore.getPose(id),id);
             const eye = Core.EyesCore.getEyeGeometry(pose, side, 0, 0);
             const local = Core.EyesCore.getSurfacePoint(eye, u, v);
-            const x = 280 + pose[side + "x"] + local.x;
+            const shear = Core.EyesActing.slant({[id]:1}) * (side==="l" ? 1 : -1);
+            const x = 280 + pose[side + "x"] + local.x + shear * local.y;
             const y = 170 + pose[side + "y"] + local.y + (inset || 0);
             return eyes.renderer.mapToItem(eyes, x / 560 * eyes.renderer.width,
                 y / 340 * eyes.renderer.height);
@@ -114,8 +118,8 @@ Item {
                 "Rive artboard must preserve the wallpaper outside the eyes");
             for (const side of ["l","r"]) {
                 const center = sample(image, point(side,0,0));
-                verify(center.b > center.r + 20 && center.g < 150,
-                    "The requested expression must render as an opaque purple eye");
+                verify(Math.max(center.b,center.r) > center.g + 20 && center.g < 150,
+                    "The requested expression must render as a chromatic crystal");
                 for (const u of [-.8,-.6,-.4,-.2,0,.2,.4,.6,.8]) {
                     const outputPixels = image.width / eyes.width;
                     const inset = 3 / outputPixels;
@@ -129,7 +133,7 @@ Item {
                             x:normal.point.x+normal.x*inset,
                             y:normal.point.y+normal.y*inset,
                         });
-                        verify(inside.g < 150,"The vector contour must agree with the shared spline");
+                        verify(Math.min(inside.r,inside.g,inside.b) < 224,"The vector contour must agree with the shared spline");
                         verify(outside.g > 250,"No feathering or glow may escape the vector contour");
                     }
                 }
@@ -228,12 +232,12 @@ Item {
             tryCompare(fresh, "loaded", true, 10000);
             wait(120);
             const star = fresh.renderer.mapToItem(fresh,
-                (280 + 211) / 560 * fresh.renderer.width,
-                (170 - 65) / 340 * fresh.renderer.height);
+                (280 + 217) / 560 * fresh.renderer.width,
+                (170 - 54) / 340 * fresh.renderer.height);
             const image = grabImage(fresh);
             const x = Math.round(star.x * image.width / fresh.width);
             const y = Math.round(star.y * image.height / fresh.height);
-            verify(image.green(x,y) < 237 && image.blue(x,y) > image.green(x,y) + 12,
+            verify(image.green(x,y) < 237 && Math.max(image.red(x,y),image.blue(x,y)) > image.green(x,y) + 12,
                 "A lazily loaded renderer must show held inputs without another model tick");
         }
         function test_curved_edges_have_pixel_coverage_data() {
@@ -246,6 +250,11 @@ Item {
             testScene.edgeOffset = data.offset;
             settle(data.emotion);
             const image = grabImage(eyes);
+            // Subtract two backgrounds to isolate alpha. A caustic can be
+            // brighter than its neighbour even at identical full coverage.
+            background.color = "black";
+            wait(45);
+            const black = grabImage(eyes);
             const sx = image.width / eyes.width, sy = image.height / eyes.height;
             let columns = 0, covered = 0, broad = 0;
             for (const side of ["l", "r"]) for (const edge of [-1, 1]) {
@@ -255,14 +264,14 @@ Item {
                     const x = Math.round(p.x * sx), y = Math.round(p.y * sy);
                     if (x === previousX) continue;
                     previousX = x;
+                    // On steep smile flanks a vertical scan runs along the
+                    // edge. Use the pixel axis nearest the projected normal.
+                    const normal = contourNormal(side,-.8+i*.01,edge);
+                    const horizontal = Math.abs(normal.x)>Math.abs(normal.y);
                     let partial = 0;
-                    // Compare with the adjacent opaque surface. A fixed green
-                    // cutoff discarded valid 62.5–87.5% MSAA coverage on dark
-                    // purple lids at some DPR=2 phases.
-                    const solid = image.green(x, y - edge * 4);
-                    for (let dy = -4; dy <= 4; dy++) {
-                        const green = image.green(x, y + dy);
-                        const coverage = (255 - green) / Math.max(1, 255 - solid);
+                    for (let step = -4; step <= 4; step++) {
+                        const px=x+(horizontal?step:0), py=y+(horizontal?0:step);
+                        const coverage = 1 - (image.green(px,py)-black.green(px,py))/255;
                         if (coverage > .1 && coverage < .9) partial++;
                     }
                     columns++;
@@ -273,23 +282,26 @@ Item {
             verify(covered / columns > .6,
                 "Curved edges need fractional pixel coverage, not binary stair steps: " + covered + "/" + columns);
             verify(broad / columns < .05,
-                "Edge antialiasing must stay within two physical pixels, without a blurred silhouette");
+                "Two-pixel coverage exceeded in " + broad + " of " + columns + " columns");
         }
         function test_happy_band_has_constant_thickness() {
             settle("happy");
             const image=grabImage(eyes),heights=[];
+            background.color="black";
+            wait(45);
+            const black=grabImage(eyes);
             for(const u of [-.65,-.3,0,.3,.65]) {
                 const p=point("l",u,0), x=Math.round(p.x*image.width/eyes.width);
                 let count=0;
                 const scale=image.height/eyes.height, centerY=p.y*scale;
-                for(let y=Math.floor(centerY-55*scale);y<Math.ceil(centerY+55*scale);y++) {
-                    if(image.green(x,y)<150)count++;
+                for(let y=Math.floor(centerY-85*scale);y<Math.ceil(centerY+85*scale);y++) {
+                    count+=1-(image.green(x,y)-black.green(x,y))/255;
                 }
                 heights.push(count);
             }
             const tolerance = 2 * image.height / eyes.height;
             verify(Math.max(...heights)-Math.min(...heights)<=tolerance,
-                "Rive must preserve the smile's parallel cubic lids");
+                "Rive must preserve the smile's parallel cubic lids " + heights);
         }
         function test_layered_scene_renders_upright() {
             eyeHost.layer.enabled = true;
@@ -297,7 +309,7 @@ Item {
             const image = grabImage(eyes);
             for (const side of ["l", "r"]) {
                 const center = sample(image, point(side, 0, 0));
-                verify(center.b > center.r + 20 && center.g < 150,
+                verify(Math.max(center.b,center.r) > center.g + 20 && center.g < 150,
                     "Layer and redirected targets must sample Rive upright, not flipped");
             }
         }
@@ -313,7 +325,7 @@ Item {
             const image = grabImage(eyes);
             for (const side of ["l", "r"]) {
                 const center = sample(image, point(side, 0, 0));
-                verify(center.b > center.r + 20 && center.g < 150,
+                verify(Math.max(center.b,center.r) > center.g + 20 && center.g < 150,
                     "Redirected targets must sample the Rive buffer with its redraw-pass orientation");
             }
             redirectedEyes.visible = false;
@@ -376,7 +388,7 @@ Item {
             eyes.simulation.accents=true;
             eyes.simulation.setPointer(40,-20,true);
             settle("curious");
-            const p=modelPoint(214.9,-88.3);
+            const p=modelPoint(221.5,-24.9);
             verify(sample(grabImage(eyes),p).g<240,"The question mark must turn with both eyes");
             eyes.simulation.blink();eyes.advance(.05);eyes.advance(.05);wait(90);
             verify(sample(grabImage(eyes),p).g<240,"Turning accessories must remain independent of blink squash");
@@ -385,10 +397,10 @@ Item {
         }
         function test_accessories_data() {
             return [
-                {tag:"happy", x:211,y:-65},
-                {tag:"curious",x:214.9,y:-88.3},
-                {tag:"focused",x:-108,y:-40.84},
-                {tag:"surprised",x:-212,y:-103},
+                {tag:"happy", x:217,y:-54},
+                {tag:"curious",x:221.5,y:-24.9},
+                {tag:"focused",x:-101,y:-48.56},
+                {tag:"surprised",x:-212,y:-51},
                 {tag:"sleepy",x:207,y:-34.5},
                 {tag:"confused",x:215.08,y:-59}
             ];
@@ -398,7 +410,7 @@ Item {
             settle(data.tag);
             const p=modelPoint(data.x,data.y);
             const visible=sample(grabImage(eyes),p);
-            verify(visible.g<237 && visible.b>visible.g+12,
+            verify(visible.g<237 && Math.max(visible.b,visible.r)>visible.g+12,
                 data.tag+" needs a visible secondary vector cue at its authored position");
             eyes.simulation.accents=false;
             eyes.advance(1/60);
@@ -409,7 +421,7 @@ Item {
         function test_accessories_do_not_blink() {
             eyes.simulation.accents=true;
             settle("happy");
-            const p=modelPoint(211,-65);
+            const p=modelPoint(217,-54);
             const before=sample(grabImage(eyes),p);
             eyes.simulation.blink();eyes.advance(.05);eyes.advance(.05);
             wait(90);
@@ -417,58 +429,76 @@ Item {
             verify(Math.abs(during.g-before.g)<3 && Math.abs(during.b-before.b)<3,
                 "Accessories must stay outside the eyelid blink node");
         }
-        function test_activity_props_data() {
-            return Core.EyesCore.ACTIVITIES.filter(e => e.id !== "listening" && e.id !== "complete")
+        function test_activity_cues_data() {
+            // Listening and waiting rely entirely on gaze and pose.
+            return Core.EyesCore.ACTIVITIES.filter(e => !["listening","waiting"].includes(e.id))
                 .map(e => ({tag:e.id}));
         }
-        function propRegion() {
-            const states=Core.EyesCore.getAccentStates(eyes.pose);
-            const design=Core.EyesCore.accentDesigns.find(d => d.prop && d.depth>0 && states[d.id].opacity>.1);
-            const state=states[design.id];
-            return {x:state.x,y:state.y};
-        }
-        function test_activity_props(data) {
+        function test_activity_cues(data) {
             eyes.simulation.accents=true;
             settle(data.tag);
-            const before=grabImage(eyes),region=propRegion();
+            const before=grabImage(eyes);
+            background.color="black"; wait(45);
+            const beforeDark=grabImage(eyes);
+            background.color="white";
             eyes.simulation.accents=false; eyes.advance(1/60); wait(90);
-            const clear=grabImage(eyes),mask=[];
-            let differences=0, overlapping=0;
-            for(let x=region.x-40;x<region.x+44;x+=2) for(let y=region.y-42;y<region.y+42;y+=2) {
-                const p=modelPoint(x,y),a=sample(before,p),b=sample(clear,p);
-                if(Math.abs(a.g-b.g)>10)differences++;
-                if(b.g<150 && a.g>b.g+20)overlapping++;
-                const awayFromEyes=["l","r"].every(side => {
-                    const eye=Core.EyesCore.getEyeGeometry(eyes.pose,side,0,0);
-                    return Math.abs(x-eyes.pose[side+"x"])>eye.width/2+10 ||
-                        Math.abs(y-eyes.pose[side+"y"])>eye.extent+10;
-                });
-                if(awayFromEyes&&b.g>250&&a.g<239&&a.b>a.g+10)mask.push(p);
+            const clear=grabImage(eyes), mask=[];
+            let reflected=0;
+            for(let x=-237;x<=237;x+=3) for(let y=-115;y<125;y+=3) {
+                const p=modelPoint(x,y);
+                if(p.x<0 || p.x>=eyes.width-1 || p.y<0 || p.y>=eyes.height-1) continue;
+                const a=sample(before,p),b=sample(clear,p);
+                if(Math.max(Math.abs(a.r-b.r),Math.abs(a.g-b.g),Math.abs(a.b-b.b))<16) continue;
+                if(b.g<225) reflected++;
+                else if (b.r===255 && b.g===255 && b.b===255) mask.push(p);
             }
-            verify(differences>8,data.tag+" must render its vector object above the eye scene");
-            if(data.tag==="searching"||data.tag==="debugging")
-                verify(overlapping>8,"A previous highlight clip must not mask the magnifier over the eye");
-            if(data.tag!=="searching"&&data.tag!=="debugging")
-                verify(mask.length>3,data.tag+" must retain visible object edges outside the eye");
+            const foreground=["editing","creating","delegating","planning","mcp","complete","skill"].includes(data.tag);
+            if(!foreground || ["creating","skill","complete"].includes(data.tag))
+                verify(reflected>6,data.tag+" must have visible reflections inside the glass");
+            if (!foreground) {
+                compare(mask.length,0,"Internal imagery must not escape the eyes");
+                return;
+            }
+            verify(mask.length>6,data.tag+" must have a visible foreground gesture");
             eyes.simulation.accents=true;
             eyes.simulation.blink(); eyes.advance(.05); eyes.advance(.05); wait(90);
             const during=grabImage(eyes);
-            for(const p of mask) verify(Math.abs(sample(before,p).g-sample(during,p).g)<4,
-                "Object pixels must stay outside blink squash");
+            background.color="black"; wait(45);
+            const duringDark=grabImage(eyes);
+            background.color="white";
+            eyes.simulation.accents=false; eyes.advance(0); wait(90);
+            const closed=grabImage(eyes);
+            let checked=0;
+            for(const p of mask) {
+                // The closed lid can cross a cheek that was clear when open.
+                if (sample(closed,p).g!==255) continue;
+                const start=sample(before,p).g-sample(beforeDark,p).g;
+                const end=sample(during,p).g-sample(duringDark,p).g;
+                verify(Math.abs(start-end)<4,"Foreground coverage changed at "+p.x+","+p.y);
+                checked++;
+            }
+            verify(checked>6);
         }
         function test_question_fades_through_intermediate_coverage() {
             eyes.simulation.accents=true;
             settle("curious");
-            const p=modelPoint(214.9,-88.3);
-            const before=sample(grabImage(eyes),p).g;
+            // The question follows the lifted brow during a cross-fade.
+            // Measure its moving footprint rather than a single fixed point.
+            function contrast(image) {
+                let peak=0;
+                for(let x=202;x<235;x++) for(let y=-118;y<-15;y++)
+                    peak=Math.max(peak,255-sample(image,modelPoint(x,y)).g);
+                return peak;
+            }
+            const before=contrast(grabImage(eyes));
             eyes.simulation.setEmotion("idle");
             for(let i=0;i<6;i++)eyes.advance(1/60);
             wait(90);
-            const middle=sample(grabImage(eyes),p).g;
-            verify(middle>before+3 && middle<250,
-                "Outgoing symbols must fade continuously instead of disappearing on a state switch");
+            const middle=contrast(grabImage(eyes));
+            verify(middle<before-3 && middle>5,
+                "Outgoing symbols must fade continuously " + before + " → " + middle);
             settle("idle");
-            verify(sample(grabImage(eyes),p).g>250,"No question mark may remain after settling");
+            compare(contrast(grabImage(eyes)),0,"No question mark may remain after settling");
         }
     }
 }

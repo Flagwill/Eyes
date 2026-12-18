@@ -1,8 +1,6 @@
-// Additive direction for the Canvas study. The underlying rig still owns the
-// gaze, five lid knots, blink/wink, wake envelope and expression cross-fades.
-import {Spring, EXPRESSIONS, getEyeGeometry, getFaceMatrix} from './eyes.js';
-
-const core = globalThis.EyesCore;
+// Shared by the Rive author, browser and Plasma's classic JS bundle.
+var EyesActing = (function (core) {
+const {Spring, EXPRESSIONS, getEyeGeometry, getFaceMatrix} = core;
 const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
 const smooth = x => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
@@ -39,8 +37,42 @@ const roles = {
   complete:    ['#ea39df','#ffcf74',{la:15,ra:15,lh:5,rh:5,ly:13,ry:13,lw:7,rw:7}],
 };
 
-const palette = Object.fromEntries(Object.entries(roles).map(([id,[a,b]]) =>
-  [id,[a,b].flatMap(hex => hex.slice(1).match(/../g).map(value => parseInt(value,16)))]));
+const palette = {};
+for (const id of Object.keys(roles)) {
+  palette[id] = (roles[id][0].slice(1)+roles[id][1].slice(1))
+    .match(/../g).map(value => parseInt(value,16));
+}
+
+function dress(pose,id,weight=1) {
+  for (const [key,delta] of Object.entries(roles[id][2])) pose[key] += weight*delta;
+  return pose;
+}
+
+const shear = {focused:.14,running:.105,blocked:-.09,searching:.08};
+
+function slant(weights) {
+  let result = 0;
+  for (const key of Object.keys(shear)) result += shear[key]*(weights[key] || 0);
+  return result;
+}
+
+// The live layer sets absolute eye bounds after blending the authored knots.
+// Reset each property before applying its fraction to avoid feedback at rest.
+function controls(frame,p,a) {
+  const values = Object.assign({},frame.riveInputs,{
+    sculpt:100,lookx:0,looky:0,reach:a.pen,pressure:a.press,connect:a.link,
+    cheer:a.cheer,flare:a.flash,glass:0,
+    propleft:100*clamp(-p.gazeX/40),propright:100*clamp(p.gazeX/40),
+    propup:100*clamp(-p.gazeY/28),propdown:100*clamp(p.gazeY/28)
+  });
+  for (const side of ['l','r']) {
+    values[side+'x'] = (280+p[side+'x'])/6;
+    values[side+'y'] = (170+p[side+'y'])/4;
+    values[side+'w'] = p[side+'w']*(1+frame.breathe)/3;
+    values[side+'h'] = p[side+'h']*(1-frame.breathe)/3;
+  }
+  return values;
+}
 
 // Hold targets in performance time. Eyes track the action first, the skull
 // follows with a slower spring, then the reflected light settles.
@@ -157,7 +189,7 @@ function score(id, time) {
   return cue;
 }
 
-export class Direction {
+class Direction {
   constructor() {
     this.channels = {};
     this.output = 0;
@@ -172,7 +204,7 @@ export class Direction {
 
   sample(engine, dt) {
     const frame = engine.lastFrame;
-    const pose = {...frame.pose};
+    const pose = Object.assign({},frame.pose);
     const weights = {};
     const rgb = [0,0,0,0,0,0];
     let total = 0;
@@ -180,7 +212,7 @@ export class Direction {
     for (const {id} of EXPRESSIONS) {
       const weight = weights[id] = Math.max(0,engine.expressionWeights[id].value)/total;
       if (!weight) continue;
-      for (const [key,delta] of Object.entries(roles[id][2])) pose[key] += weight*delta;
+      dress(pose,id,weight);
       for (let i=0;i<6;i++) rgb[i] += weight*palette[id][i];
     }
     const live = engine.autonomous && !engine.reducedMotion && engine.wakeState === 'idle';
@@ -209,7 +241,7 @@ export class Direction {
       pose[side+'y'] += (old-pose[height])*.33;
       // Keep even the most compressed expression open at every cubic
       // control point, including during interrupted blends.
-      const probe = getEyeGeometry({...pose,[height]:160},side,0,frame.breathe);
+      const probe = getEyeGeometry(Object.assign({},pose,{[height]:160}),side,0,frame.breathe);
       const loss = probe.height-core.crystalAperture(probe);
       pose[height] = Math.max(pose[height],(loss+5)/(1-frame.breathe));
     }
@@ -218,7 +250,8 @@ export class Direction {
     const lean = frame.face.lean+acting.zoom;
     const face = {yaw,pitch,lean,matrix:getFaceMatrix(yaw,pitch,pose.tilt,1+lean)};
     reserveHeadroom(pose,face.matrix,engine.layout,frame);
-    return {...frame,pose,face,weights,acting,body:rgb.slice(0,3),light:rgb.slice(3)};
+    return Object.assign({},frame,{pose,face,weights,acting,body:rgb.slice(0,3),light:rgb.slice(3),
+      shear:slant(weights),riveInputs:controls(frame,pose,acting)});
   }
 }
 
@@ -239,3 +272,7 @@ function reserveHeadroom(pose,m,layout,frame) {
   const overflow = 9-room-top-pose.gazeY*layout.gazeScaleY;
   pose.gazeY += 4*Math.log1p(Math.exp(overflow/4))/layout.gazeScaleY;
 }
+
+return {Direction,dress,slant};
+})(typeof EyesCore === 'undefined' ? globalThis.EyesCore : EyesCore);
+if (typeof globalThis !== 'undefined') globalThis.EyesActing = EyesActing;

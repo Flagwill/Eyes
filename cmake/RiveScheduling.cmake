@@ -107,6 +107,15 @@ eyes_replace_scheduling(rive_target_source
 list(REMOVE_ITEM rive_qt_sources ${rive_qt_src}/rhi/texturetargetnode.cpp)
 list(APPEND rive_qt_sources ${CMAKE_CURRENT_BINARY_DIR}/texturetargetnode.cpp)
 
+# An item-sized material layer has its own logical viewport, independent
+# of the window size and DPR. Recover it from Qt's orthographic projection
+# so the artboard, matte and fragment coordinates always span the same rect.
+eyes_replace_scheduling(rive_rhi_source
+    "m_window->width() / m_rect.width()"
+    "2.0 / (qAbs(projMatrix(0, 0)) * m_rect.width())")
+eyes_replace_scheduling(rive_rhi_source
+    "m_window->height() / m_rect.height()"
+    "2.0 / (qAbs(projMatrix(1, 1)) * m_rect.height())")
 eyes_replace_scheduling(rive_rhi_source
     "    if (m_renderer) {\n        m_renderer->updateViewPort(m_rect);"
     "    const bool eyesRedraw = m_eyesDirty || m_verticesDirty;\n    if (eyesRedraw && m_renderer) {\n        m_renderer->updateViewPort(m_rect);")

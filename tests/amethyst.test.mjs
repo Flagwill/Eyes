@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EyeSimulation, EXPRESSIONS, getEyeEdges, getEyeGeometry} from '../eyes.js';
-import {Direction} from '../amethyst-acting.js';
+import {Direction, EyeSimulation, EXPRESSIONS, getEyeEdges, getEyeGeometry} from '../eyes.js';
 import {attachAmethyst} from '../amethyst.js';
 
 function scene(id, options) {

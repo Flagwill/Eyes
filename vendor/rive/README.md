@@ -101,8 +101,9 @@ does not crop it and invalidate screenshot coordinates. The offscreen Qt 6.12
 backend's scaled capture was independently checked with a plain rectangle and
 is unsuitable for this particular check.
 
-The official Rive CLI 1.7.0 and editor are authoring tools, **not** the open-source
-runtime. The CLI is not installed or downloaded by normal Eyes builds. To
+The official Rive CLI and editor are separate authoring tools. This asset was
+built with CLI 1.3.0, which supports unsigned local export via `--once`.
+Normal Eyes builds use the checked-in asset. To
 regenerate the asset, install it separately from Rive's official distribution
 and run `EYES_RIVE_CLI=/path/to/rive npm run eyes:author`. This invokes only local
 verify/build operations with analytics disabled, without login or upload.
@@ -119,3 +120,10 @@ expression changes fade cleanly. A separate `accents` input controls the whole
 layer (on by default). It sits outside blink nodes, uses the same host clock,
 and requires no fonts, images, additional dependency or QML decoration layer.
 Reduced motion keeps the held cues; Canvas fallback uses those exact paths.
+
+The active artboard omits the old activity badge paths. The authoring
+script builds the pen, trail, stepping marks, connection, arrows and stars.
+The Plasma layer requests a black eye matte through `glass`. Its GPU pass
+retains Rive coverage and paints the material from the cached wallpaper.
+The bridge derives the item viewport from the render pass projection because
+an item-sized layer can differ from the host window in both dimensions.
