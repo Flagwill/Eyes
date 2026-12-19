@@ -521,12 +521,12 @@ test('resident Rive rendering reuses nodes and batches model inputs', () => {
     (scheduling.match(/if \(m_oldBufferSize > m_geometryData\.size\(\)\)/g) || []).length,
     1,
     'The old shrink-only branch may remain only as the upstream match pattern');
-  assert.match(scheduling, /Q_INVOKABLE void updateInputs\(const QVariantMap &values\)/);
+  assert.match(scheduling, /Q_INVOKABLE bool updateInputs\(const QVariantMap &values\)/);
   assert.match(scheduling, /m_inputValues\.contains\(it\.key\(\)\)/);
   const scene = readFileSync(
     'packaging/plasma-wallpaper/org.eyes.wallpaper/contents/ui/RiveEyeScene.qml',
     'utf8');
-  assert.match(scene, /stateMachineInterface\.updateInputs\(values\)/);
+  assert.match(scene, /if \(riveItem\.stateMachineInterface\.updateInputs\(values\)\)\s*riveItem\.update\(\)/);
   assert.doesNotMatch(scene, /property real \w+: scene\.inputs\./,
     'Rive inputs must be pushed as one batch rather than 150 QML bindings per frame');
 });

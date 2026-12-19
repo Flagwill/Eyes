@@ -49,8 +49,10 @@ Item {
             EyeCore.EyesPanels.drawPanels({mesh:workPlane,globalAlpha:1}, simulation, frame);
         workPlane.endFrame();
         const values = frame ? frame.riveInputs : {idlestill: 100};
-        riveItem.stateMachineInterface.updateInputs(values);
-        riveItem.update();
+        // Only the vector texture depends on these inputs. The glass,
+        // projection and WorkPlane continue to follow every model tick.
+        if (riveItem.stateMachineInterface.updateInputs(values))
+            riveItem.update();
     }
 
     function advance(delta) {
@@ -82,6 +84,8 @@ Item {
         Rive.RiveQtQuickItem {
             id: riveItem
             objectName: "rive-eyes"
+            // An update requested while invisible may never reach updatePaintNode.
+            onVisibleChanged: if (visible) update()
             // Allocate the vector render target at the actual output size.
             // Scaling a fixed 560x340 texture would soften large displays.
             width: 560 * scene.layout.scale * scene.renderPixelRatio

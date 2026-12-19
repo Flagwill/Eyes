@@ -33,7 +33,22 @@ string(REPLACE "\r\n" "\n" rive_input_source "${rive_input_source}")
 # the 150+ static controls on every frame.
 eyes_replace_scheduling(rive_input_source
     "QVariant RiveStateMachineInput::getRiveProperty(const QString &propertyName) const"
-    "void RiveStateMachineInput::updateInputs(const QVariantMap &values)\n{\n    for (auto it = values.cbegin(); it != values.cend(); ++it) {\n        if (!it.value().isValid())\n            continue;\n        if (m_inputValues.contains(it.key()) && m_inputValues.value(it.key()) == it.value())\n            continue;\n        m_inputValues.insert(it.key(), it.value());\n        setRiveProperty(it.key(), it.value());\n    }\n}\n\nQVariant RiveStateMachineInput::getRiveProperty(const QString &propertyName) const")
+    [=[bool RiveStateMachineInput::updateInputs(const QVariantMap &values)
+{
+    bool changed = false;
+    for (auto it = values.cbegin(); it != values.cend(); ++it) {
+        if (!it.value().isValid())
+            continue;
+        if (m_inputValues.contains(it.key()) && m_inputValues.value(it.key()) == it.value())
+            continue;
+        changed = true;
+        m_inputValues.insert(it.key(), it.value());
+        setRiveProperty(it.key(), it.value());
+    }
+    return changed;
+}
+
+QVariant RiveStateMachineInput::getRiveProperty(const QString &propertyName) const]=])
 eyes_replace_scheduling(rive_input_source
     "    connectStateMachineToProperties();\n    generateStringInterface();\n}"
     "    connectStateMachineToProperties();\n    generateStringInterface();\n\n    // A scene can receive held values before its artboard finishes loading.\n    for (auto it = m_inputValues.cbegin(); it != m_inputValues.cend(); ++it)\n        setRiveProperty(it.key(), it.value());\n}")
@@ -56,7 +71,7 @@ file(READ ${rive_qt_upstream}/rivestatemachineinput.h rive_input_header)
 string(REPLACE "\r\n" "\n" rive_input_header "${rive_input_header}")
 eyes_replace_scheduling(rive_input_header
     "    Q_INVOKABLE void setRiveProperty(const QString &propertyName, const QVariant &value);"
-    "    Q_INVOKABLE void setRiveProperty(const QString &propertyName, const QVariant &value);\n    Q_INVOKABLE void updateInputs(const QVariantMap &values);")
+    "    Q_INVOKABLE void setRiveProperty(const QString &propertyName, const QVariant &value);\n    Q_INVOKABLE bool updateInputs(const QVariantMap &values);")
 eyes_replace_scheduling(rive_input_header
     "    QVariantMap m_generatedRivePropertyMap;"
     "    QVariantMap m_generatedRivePropertyMap;\n    QVariantMap m_inputValues;")

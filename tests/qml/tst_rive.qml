@@ -212,6 +212,18 @@ Item {
             verify(sample(grabImage(eyes), point("l",0,0)).g < 150,
                 "The last model update must reach the cached GPU texture");
         }
+        function test_unchanged_model_ticks_reuse_native_texture() {
+            settle("idle");
+            nativeUpdates.clear();
+            for (let i = 0; i < 5; ++i) {
+                eyes.advance(1 / 60);
+                wait(35);
+            }
+            compare(nativeUpdates.count, 0, "Identical input batches must not redraw the vectors");
+            eyes.simulation.setEmotion("surprised");
+            eyes.advance(1 / 60);
+            tryVerify(() => nativeUpdates.count > 0);
+        }
         function test_resume_from_hidden_updates_the_cached_texture() {
             settle("idle");
             eyes.visible = false;
@@ -467,8 +479,11 @@ Item {
             const y0=Math.max(0, Math.floor(box.minY));
             const x1=Math.min(eyes.width-2, Math.ceil(box.maxX));
             const y1=Math.min(eyes.height-2, Math.ceil(box.maxY));
-            const stepX=Math.max(2, Math.floor((x1-x0)/48));
-            const stepY=Math.max(2, Math.floor((y1-y0)/36));
+            // The sparse grid can fall between the nib's thin parallel lines.
+            // Keep every original probe, interleave midpoints on both axes
+            // and scale the required hit count by the same factor of four.
+            const stepX=Math.max(2, Math.floor((x1-x0)/48))/2;
+            const stepY=Math.max(2, Math.floor((y1-y0)/36))/2;
             let marks=0, stable=0;
             for(let y=y0;y<=y1;y+=stepY) for(let x=x0;x<=x1;x+=stepX) {
                 const p={x,y}, c=sample(clear,p);
@@ -478,7 +493,7 @@ Item {
                 marks++;
                 if(Math.max(Math.abs(a.r-b.r),Math.abs(a.g-b.g),Math.abs(a.b-b.b))<4) stable++;
             }
-            verify(marks>12, data.tag+" ("+score.species+") must render outside the eyes (got "+marks+")");
+            verify(marks>48, data.tag+" ("+score.species+") must render outside the eyes (got "+marks+")");
             verify(stable>.95*marks, data.tag+" ("+score.species+") must stay independent of eyelid closure ("+stable+"/"+marks+")");
         }
         function test_mood_ambients_data() {

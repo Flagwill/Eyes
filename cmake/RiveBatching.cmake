@@ -21,6 +21,13 @@ eyes_replace_scheduling(rive_target_source
 eyes_replace_scheduling(rive_target_source
     "    commandBuffer->endPass();\n\n    if (m_shaderBlending)"
     "    if (!batched) commandBuffer->endPass();\n\n    if (m_shaderBlending)")
+# A vector-only target has no stencil attachment or clip pipeline.
+eyes_replace_scheduling(rive_target_source
+    "    clipPipeline->setRenderPassDescriptor(m_node->currentRenderPassDescriptor(m_shaderBlending));"
+    "    if (clipPipeline) clipPipeline->setRenderPassDescriptor(m_node->currentRenderPassDescriptor(m_shaderBlending));")
+eyes_replace_scheduling(rive_target_source
+    "        } else {\n            commandBuffer->setStencilRef(0);"
+    "        } else if (clipPipeline) {\n            commandBuffer->setStencilRef(0);")
 file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/texturetargetnode.cpp
     CONTENT "${rive_target_source}" @ONLY)
 

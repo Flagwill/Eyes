@@ -21,17 +21,22 @@ function project(panel, engine, frame) {
   const yaw = -x * (.48 - .13 * focus) + frame.face.yaw * .24;
   const pitch = (y > 95 ? .41 : .08) - focus * .1 + frame.face.pitch * .26;
   const roll = -x * (.137 - .062 * focus) + .04 * Math.sin(panel.index * 2 + panel.clock * .45);
-  const point = ([u, v]) => {
+  // A terminal has hundreds of projected corners but one camera. Keep
+  // the perspective division per corner and share its rotation terms.
+  const sy = Math.sin(yaw), cyaw = Math.cos(yaw);
+  const sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const projectXY = (u, v) => {
     const a = u - 60, b = (v - 38) * aspect;
-    const d = factor / (1 + (a * Math.sin(yaw) + b * Math.sin(pitch)) / 285);
-    return [cx + (a * Math.cos(yaw) - b * roll) * d, cy + (b * Math.cos(pitch) + a * roll) * d];
+    const d = factor / (1 + (a * sy + b * sp) / 285);
+    return [cx + (a * cyaw - b * roll) * d, cy + (b * cp + a * roll) * d];
   };
-  return {panel, point, k, cx, cy, factor};
+  const point = p => projectXY(p[0], p[1]);
+  return {panel, point, projectXY, k, cx, cy, factor};
 }
 
 // Benchmark tabbed terminal trio for `running`.
 function windowPane(ctx, view, frame) {
-  const {panel, point, factor} = view;
+  const {panel, point, projectXY, factor} = view;
   const {color, kind, clock: t, focus: f, index} = panel;
   const night = frame.night;
   const ink = mix([47, 41, 113], [222, 233, 255], night);
@@ -43,9 +48,9 @@ function windowPane(ctx, view, frame) {
     else path(ctx, pts, fill, stroke, Math.max(.7, size * factor));
   }
   function rect(x, y, w, h, fill, stroke, size = 1) {
-    const pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-    if (fill) draw(pts, fill, null, size);
-    if (stroke) draw([...pts, pts[0]], null, stroke, size);
+    const pts = [projectXY(x, y), projectXY(x + w, y),
+      projectXY(x + w, y + h), projectXY(x, y + h)];
+    poly(ctx, pts, fill, stroke, Math.max(.7, size * factor));
   }
   const bar = (x, y, w, h, c = ink, a = .78) => rect(x, y, w, h, rgb(c, a));
   const line = (points, c = hot, a = 1, size = 1.6) => draw(points, null, rgb(c, a), size);
